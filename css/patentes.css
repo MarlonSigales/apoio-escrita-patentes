@@ -214,3 +214,8 @@ input[type=date] { display: block; width: 100%; padding: 0.42rem 0.6rem; border:
 .cartao-importar { border-left: 4px solid var(--verde); }
 /* seleção de área no editor de figuras */
 .fig-svg .area-sel { fill: rgba(64,149,128,.08); stroke: #085357; stroke-width: 2; stroke-dasharray: 8 5; vector-effect: non-scaling-stroke; cursor: move; }
+/* conferência automática (busca × reivindicações) */
+.selo-conf { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef1f4; color: #34495e; }
+.selo-conf.erro { background: #fdeceb; color: #8c1d18; }
+.selo-conf.aviso { background: #fff6dc; color: #6b5300; }
+.selo-conf.ok { background: #eef7f4; color: #1f5f45; }

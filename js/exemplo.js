@@ -24,6 +24,12 @@ const RETORNO_EXEMPLO = JSON.stringify({
         { numero: 'MU 8402728-2 U', titulo: 'Manômetro digital automotivo', depositante: '', prioridade: '', publicacao: '', pais: 'BR', situacao: 'não verificada', link: '', base: 'inpi', tipo: 'Patente ou MU', categoria: 'A', relevancia: 3, lido: 'resumo', diferenca: 'Área automotiva, instalação fixa', caracteristicas: { C1: 'P' } }
     ],
     anterioridades_encontradas: false,
+    conferencia: {
+        veredito: 'nada parecido', documento_mais_proximo: 'PI 9203934-0 A',
+        reivindicacoes: [
+            { numero: 1, situacao: 'parcialmente antecipada', documentos: ['PI 9203934-0 A', 'MU 8402728-2 U'], caracteristica_nova: 'leitura portátil e sem fio, sem local fixo na máquina', obs: 'os dois medem pressão, mas com instalação fixa' }
+        ]
+    },
     nota_explicativa: 'Os documentos encontrados tratam de manômetros digitais na área da saúde e automotiva, com instalação fixa; nenhum apresenta a mesma construção portátil, sem fio e aplicada a circuitos pneumáticos de máquinas agrícolas.',
     diferenciais: ['Leitura portátil, sem fio e com bateria própria aplicada a circuitos pneumáticos de máquinas agrícolas'],
     ameacas: [], lacunas: ['PATENTSCOPE e Google Patents não pesquisados'], recomendacoes: ['Refinar a busca no USPTO com SAME e classe G01L'], alerta_prazos: ''

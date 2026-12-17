@@ -184,6 +184,12 @@ const MD_FIXO = `## 2. BASES OBRIGATÓRIAS
 - Diferenciar o que foi lido (texto completo, reivindicações, descrição, resumo, só título).
 - Inferir situação legal pelo código de tipo (A2, B1, U2, Y1) e indicar que a vigência precisa ser conferida.
 
+### 3.7 Conferência automática com o pedido (faça antes de entregar)
+- Compare os 10 documentos mais próximos com **cada reivindicação** do item 1.1 (ou com as características C1, C2… do item 3.6, se o pedido ainda não tiver reivindicações) e preencha \`caracteristicas\` com S/P/N/? para cada um.
+- Uma reivindicação está **antecipada** quando um único documento divulga todas as suas características (incluindo as da reivindicação de que depende); **parcialmente antecipada** quando só parte delas aparece ou só a combinação de documentos (Y) a cobre; **livre** quando nenhum documento divulga a característica que a distingue.
+- Dê o veredito geral em \`conferencia\`: "nada parecido", "parecido" ou "muito parecido", e indique o documento mais próximo.
+- **Somente leitura:** não reescreva, não corrija e não sugira texto para o relatório, as reivindicações, o resumo ou os desenhos. Registre o que encontrar apenas em \`conferencia\` e em \`ameacas\`.
+
 ## 4. O QUE ENTREGAR — um único JSON (não gere PDF nem relatório em texto)
 Responda **somente** com um bloco \`\`\`json contendo um objeto no formato abaixo, sem texto antes ou depois. Ele é importado direto no app "Apoio à Escrita de Patentes" e vira o Formulário de Busca de Anterioridade e o relatório da busca; por isso **mantenha os nomes dos campos e os valores permitidos**. Campos sem informação: use "" ou [] (nunca invente). Datas em AAAA-MM-DD.
 
@@ -199,6 +205,13 @@ Responda **somente** com um bloco \`\`\`json contendo um objeto no formato abaix
     { "numero": "BR 10 2016 023064 B1", "titulo": "", "depositante": "", "prioridade": "AAAA-MM-DD", "publicacao": "AAAA-MM-DD", "pais": "BR", "situacao": "vigente | extinta | em exame | sem entrada no Brasil | não verificada", "link": "https://...", "base": "inpi", "tipo": "Patente ou MU | Artigo ou Livro | Trabalho de Conclusão | Apresentação | Outro", "categoria": "X | Y | A | O | L", "relevancia": 1, "lido": "título | resumo | reivindicações | texto completo", "diferenca": "em que difere da invenção", "caracteristicas": { "C1": "S | P | N | ?" } }
   ],
   "anterioridades_encontradas": false,
+  "conferencia": {
+    "veredito": "nada parecido | parecido | muito parecido",
+    "documento_mais_proximo": "número do documento",
+    "reivindicacoes": [
+      { "numero": 1, "situacao": "livre | parcialmente antecipada | antecipada | não verificada", "documentos": ["número dos documentos que a atingem"], "caracteristica_nova": "o que nenhum documento divulga", "obs": "" }
+    ]
+  },
   "nota_explicativa": "conclusão curta: o que foi encontrado e em que a invenção se diferencia",
   "diferenciais": ["característica que não aparece em nenhum documento"],
   "ameacas": ["documento ou combinação que mais ameaça novidade/atividade inventiva"],
@@ -217,6 +230,7 @@ Responda **somente** com um bloco \`\`\`json contendo um objeto no formato abaix
 - Não concluir sobre patenteabilidade: avaliação preliminar; a análise formal cabe a um profissional.
 - Material ou processo de fabricação isolado não é diferencial; avaliar geometria, princípio de funcionamento e efeito técnico.
 - Tratar divulgações anteriores da própria equipe como estado da técnica.
+- Não alterar os documentos do pedido (item 1.1): apenas compará-los com o que for encontrado.
 - Responder em português, somente com o JSON do item 4.`;
 
 /** Trecho do prompt com o modelo do JSON de retorno (item 4), reaproveitado no pedido de conversão. */
@@ -250,6 +264,20 @@ ${esquemaJSONBusca()}
 `;
 }
 
+/**
+ * Documentos do pedido (resumo, reivindicações completas e legendas das figuras) para a IA conferir o que encontrar.
+ * Vão como somente leitura: o prompt proíbe reescrever. Sem dados pessoais (só conteúdo técnico).
+ */
+function blocoDocumentosPedido(p) {
+    const reivs = p.reivindicacoes.filter(r => String(r.texto || '').trim()).map((r, i) => `${i + 1}. ${textoReivindicacao(p, r)}`);
+    const figs = p.desenhos.map((d, i) => (String(d.legenda || '').trim() ? `- FIGURA ${i + 1} ${String(d.legenda).trim()}` : '')).filter(Boolean);
+    const resumo = String(p.resumo || '').trim();
+    if (!reivs.length && !resumo) return '';
+    return `
+## 1.1 DOCUMENTOS DO PEDIDO (somente leitura: use para conferir; não altere, não reescreva e não sugira texto)
+${resumo ? `### Resumo\n${resumo}\n` : ''}${reivs.length ? `### Reivindicações (a numeração é a usada em "conferencia")\n${reivs.join('\n')}\n` : ''}${figs.length ? `### Figuras\n${figs.join('\n')}\n` : ''}`;
+}
+
 function gerarMD(p) {
     const f = p.ficha, c = p.contexto;
     const v = (x, ph) => (String(x || '').trim() || `{{${ph}}}`);
@@ -273,8 +301,8 @@ Você é um analista de propriedade intelectual com experiência em **${v(p.area
 - **Características construtivas conhecidas:** ${comps || '{{COMPONENTES}}'}
 - **Ensaios/resultados:** ${v(f.ensaios, 'ENSAIOS')}
 - **Tecnologias concorrentes/comerciais de referência:** ${v(f.concorrentes, 'CONCORRENTES')}
-- **Objetivo da busca:** novidade e atividade inventiva para depósito no INPI
-
+- **Objetivo da busca:** novidade e atividade inventiva para depósito no INPI, com conferência automática de cada reivindicação (item 3.7)
+${blocoDocumentosPedido(p)}
 ## 3.1 Classificações (marcadas por aproximação — confirmar)
 ${classesBusca(p).length ? classesBusca(p).map(x => `- ${x} — ${tituloClasse(x) || 'classe indicada pelo usuário'}`).join('\n') : '- {{CLASSES ou "a definir pelo analista"}}'}
 

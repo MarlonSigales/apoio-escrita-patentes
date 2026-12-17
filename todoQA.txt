@@ -2,7 +2,7 @@
 
 TODO / QA — Apoio à Escrita de Patentes
 Marcadores: [fazer] [futuro] [resolvido] [rejeitado]
-Atualizado em 12/11/2026 (versão 4).
+Atualizado em 17/12/2026 (versão 5).
 
 === DIRETRIZES PERMANENTES
 - SIMPLES PARA QUALQUER ALUNO: quem nunca escreveu patente consegue usar sem manual. Antes de fechar um item: (1) dá para fazer
@@ -61,6 +61,11 @@ Atualizado em 12/11/2026 (versão 4).
    pessoais. A Gestão de Projetos importa esse JSON na aba Pesquisa; o próprio app relê o arquivo no passo 3.
 22 [resolvido 16/11/2026] Entrada: "📂 Continuar um pedido" também abre o pré-preenchimento gerado na Gestão de Projetos
    (aba 💡 Ideias de patente), no formato do pedido; ao navegar, o app escreve os rascunhos de resumo, reivindicações e relatório.
+23 [resolvido 17/12/2026] Conferência automática pela busca: com resumo e reivindicações prontos, o prompt (.md) leva esses
+   documentos como somente leitura (item 1.1) e pede a conferência de cada reivindicação (item 3.7) no JSON ("conferencia":
+   veredito, documento mais próximo, situação livre / parcialmente antecipada / antecipada, o que é novo). O app lê a
+   conferência e também calcula a proximidade pelo quadro S/P/N (card "Conferência automática" na etapa Buscas).
+   Nada disso altera relatório, reivindicações, resumo ou desenhos.
 2 [futuro] Ampliar o catálogo IPC/CPC (hoje ~80 classes, foco em agro, eletrônica e controle).
 3 [futuro] Ler PDF direto como fonte (hoje: copiar e colar o texto).
 4 [futuro] Nuvem da equipe (MEGA), como no Projeto Conceitual, com senha e dados resguardados.
@@ -77,3 +82,10 @@ Atualizado em 12/11/2026 (versão 4).
 - Importação real de 4 .docx (Relatório, Reivindicações, Desenhos com 4 figuras, Resumo): tudo no lugar, 4 figuras
   editáveis com legenda, 10 componentes; seleção de área movendo a imagem; Ctrl+Z; menu de um documento; desfazer importação;
   sem estouro em 360 e 768 px.
+
+=== QA (17/12/2026, versão 5)
+- tests/testes.html: 110 de 110 (10 novos da conferência: documentos no prompt só para leitura, bloco ausente sem
+  documentos, leitura do veredito e da situação por reivindicação, importar não altera relatório/reivindicações/resumo/
+  desenhos, proximidade pelo quadro, diferenciais com N em todos, card na etapa Buscas).
+- Playwright 360/768/1024/1920 na etapa Buscas com o exemplo: card aparece, sem erro. Em 1024 px o menu ▾ do topo já
+  estourava 9 px antes desta versão (pendência antiga, fora deste item).

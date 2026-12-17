@@ -282,6 +282,8 @@ function lerTabela(bloco, registro, resultados, baseAtual) {
 }
 
 const FORMATO_BUSCA = 'apoio-escrita-patentes-busca';
+const VEREDITOS = ['nada parecido', 'parecido', 'muito parecido'];
+const SITUACOES_REIV = ['livre', 'parcialmente antecipada', 'antecipada', 'não verificada'];
 const BASES_JSON = { inpi: 'inpi', pepi: 'inpi', google: 'google', 'google patents': 'google', espacenet: 'espacenet', epo: 'espacenet', patentscope: 'patentscope', wipo: 'patentscope', uspto: 'uspto', ppubs: 'uspto', scholar: 'scholar', 'google acadêmico': 'scholar', 'google academico': 'scholar', scielo: 'scielo', capes: 'capes' };
 function baseJSON(b) { const k = semAcento(String(b || '')).trim(); return BASES_JSON[k] || baseDoTexto(k) || (k ? 'outra' : ''); }
 const umDe = (v, lista, padrao) => { const x = String(v || '').trim(); return lista.find(o => semAcento(o) === semAcento(x)) || padrao; };
@@ -322,8 +324,16 @@ function lerRetornoJSON(texto) {
         };
     }).filter(d => d.num || d.titulo);
     const achou = typeof o.anterioridades_encontradas === 'boolean' ? o.anterioridades_encontradas : null;
+    const cf = o.conferencia && typeof o.conferencia === 'object' ? o.conferencia : null;
+    const conferencia = cf ? {
+        veredito: umDe(cf.veredito, VEREDITOS, ''), maisProximo: String(cf.documento_mais_proximo || '').trim(), data: dataISO(o.data_busca) || hojeISO(),
+        reivindicacoes: (Array.isArray(cf.reivindicacoes) ? cf.reivindicacoes : []).map(r => ({
+            numero: Number(r.numero) || 0, situacao: umDe(r.situacao, SITUACOES_REIV, 'não verificada'), documentos: lista(r.documentos),
+            nova: String(r.caracteristica_nova || '').trim(), obs: String(r.obs || '').trim()
+        })).filter(r => r.numero > 0)
+    } : null;
     return {
-        json: true, registro, resultados, nota: String(o.nota_explicativa || '').trim(), achou,
+        json: true, registro, resultados, nota: String(o.nota_explicativa || '').trim(), achou, conferencia,
         analise: { diferenciais: lista(o.diferenciais), ameacas: lista(o.ameacas), lacunas: lista(o.lacunas), recomendacoes: lista(o.recomendacoes), prazos: String(o.alerta_prazos || '').trim(), data: dataISO(o.data_busca) }
     };
 }
@@ -366,6 +376,33 @@ function exportarBuscaJSON(p) {
         nota_explicativa: b.notaRetorno || u.notaBusca || '',
         diferenciais: b.analise.diferenciais || [], ameacas: b.analise.ameacas || [], lacunas: b.analise.lacunas || [], recomendacoes: b.analise.recomendacoes || [], alerta_prazos: b.analise.prazos || ''
     };
+}
+
+/**
+ * Conferência automática pelo quadro S/P/N: proximidade de cada documento (S = 1, P = 0,5 sobre o nº de características),
+ * características que nenhum documento divulga e um veredito. Só lê o pedido: não altera nenhum documento.
+ */
+function conferirPedido(p) {
+    const car = caracteristicasComparacao(p), n = car.length;
+    const val = (r, i) => ((r.carac || {})['C' + i] || '?');
+    const docs = p.busca.resultados.filter(r => r.num || r.titulo).map(r => {
+        const c = { S: 0, P: 0, N: 0, '?': 0 };
+        for (let i = 1; i <= n; i++) c[val(r, i)] = (c[val(r, i)] || 0) + 1;
+        return { r, s: c.S, p: c.P, nn: c.N, q: c['?'], pct: n ? Math.round(100 * (c.S + 0.5 * c.P) / n) : 0 };
+    }).sort((a, b) => b.pct - a.pct || (b.r.relevancia || 0) - (a.r.relevancia || 0));
+    const comQuadro = docs.filter(d => d.q < n);
+    const caracs = car.map((texto, k) => {
+        const i = k + 1;
+        return { codigo: 'C' + i, texto, divulgam: comQuadro.filter(d => val(d.r, i) === 'S').map(d => d.r.num || d.r.titulo), parciais: comQuadro.filter(d => val(d.r, i) === 'P').map(d => d.r.num || d.r.titulo), nova: comQuadro.length > 0 && comQuadro.every(d => val(d.r, i) === 'N') };
+    });
+    const topo = comQuadro[0];
+    let veredito = '';
+    if (docs.length) {
+        if (docs.some(d => d.r.categoria === 'X') || (topo && n && topo.s === n)) veredito = 'muito parecido';
+        else if (docs.some(d => d.r.categoria === 'Y') || (topo && topo.pct >= 50)) veredito = 'parecido';
+        else if (comQuadro.length) veredito = 'nada parecido';
+    }
+    return { car, docs, caracs, veredito, semQuadro: docs.length > 0 && !comQuadro.length, maisProximo: topo ? (topo.r.num || topo.r.titulo) : '' };
 }
 
 /** Depositantes que são empresas (deixa de fora universidades, institutos e pessoas físicas). */
@@ -424,6 +461,7 @@ function aplicarRetorno(p, texto) {
         nd++;
     }
     if (r.nota && !b.notaRetorno) b.notaRetorno = r.nota;
+    if (r.conferencia) b.conferencia = r.conferencia;   // a conferência mais recente substitui a anterior (é só leitura do pedido)
     if (r.analise) for (const k of Object.keys(r.analise)) { const v = r.analise[k]; if (Array.isArray(v)) b.analise[k] = [...new Set([...(b.analise[k] || []), ...v])]; else if (v && !b.analise[k]) b.analise[k] = v; }
     empresasNosFormularios(p);     // depositantes que são empresas → possíveis interessadas nos formulários da UFPel
     if (r.achou !== null && !p.universidade.buscaResultado) p.universidade.buscaResultado = r.achou ? 'Sim' : 'Não';

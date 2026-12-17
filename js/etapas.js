@@ -211,7 +211,7 @@ PAGINAS.buscas = {
         ${semTr.length ? `<details class="nota"><summary>Traduzir ${semTr.length} termo(s) sem tradução</summary><div class="grade-campos">${semTr.slice(0, 12).map(t => `<label>${esc(t)}<input type="text" data-acao-traducao="${escAttr(semAcento(t))}" value="${escAttr(p.busca.traducoes[semAcento(t)] || '')}" placeholder="inglês; sinônimo | espanhol"></label>`).join('')}</div></details>` : ''}
         <div class="grade-campos">${campo('busca.depositantes', 'Depositantes e inventores para a estratégia E (empresas, universidades, pessoas)', { largo: true, ph: 'Ex.: John Deere; Stara; Universidade Federal de Pelotas' })}</div></div>
 
-        <div class="card cartao-ia"><h2>2. 🤖 Gere o prompt e peça a busca para a IA</h2><p class="nota">O prompt já sai preenchido com a sua invenção, as classes, os termos em PT/EN/ES, as características C1, C2… das reivindicações e as estratégias A–G para as 5 bases. Ele pede o retorno <b>em JSON</b> num formato fixo (gasta menos créditos e é importado sem erro) e diz para a IA <b>parar e pedir que você resolva CAPTCHA, verificação ou login manualmente</b>.</p>
+        <div class="card cartao-ia"><h2>2. 🤖 Gere o prompt e peça a busca para a IA</h2><p class="nota">O prompt já sai preenchido com a sua invenção, as classes, os termos em PT/EN/ES, as características C1, C2… das reivindicações e as estratégias A–G para as 5 bases. Quando o pedido já tem resumo e reivindicações, eles vão junto <b>só para leitura</b>: a IA busca e já <b>confere automaticamente</b> se algo encontrado se parece com cada reivindicação, sem alterar os documentos. Ele pede o retorno <b>em JSON</b> num formato fixo (gasta menos créditos e é importado sem erro) e diz para a IA <b>parar e pedir que você resolva CAPTCHA, verificação ou login manualmente</b>.</p>
         <div class="botoes"><button type="button" class="btn btn-primary" data-acao="copiar-md">📋 Copiar prompt</button><button type="button" class="btn btn-secondary" data-acao="baixar-md">⬇ Baixar .md</button></div></div>
 
         <div class="card"><h2>3. 📥 Importe o retorno (JSON)</h2><p class="nota">Cole o JSON que a IA devolveu ou abra o arquivo <code>.json</code>. O app lê as contagens por base e sequência, os documentos (número, título, categoria, relevância, link e o quadro S/P/N), a conclusão, os diferenciais e as lacunas, e leva tudo para o <b>Formulário de Busca de Anterioridade</b> e para o relatório da busca. Retornos antigos em texto (PDF copiado, tabelas, "Sensor de pressão / 1843") também são aceitos. <b>Já tem a busca num PDF?</b> Use o botão "Pedido para converter um PDF de busca em JSON": cole o pedido numa IA junto com o PDF e traga o JSON para cá.</p>
@@ -231,6 +231,7 @@ PAGINAS.buscas = {
             <td><input type="date" data-c="${c}publicacao" value="${escAttr(r.publicacao)}"></td>
             <td><input type="text" data-c="${c}nota" value="${escAttr(r.nota)}"></td><td class="col-acao"><button type="button" class="btn-icone" data-acao="remover" data-lista="busca.resultados" data-id="${r.id}">✕</button></td></tr>`; }).join('')}</tbody></table></div>` : '<div class="vazio">Nenhum documento ainda: cole o retorno da busca acima.</div>'}</div>
         ${PAGINAS.buscas.quadro(p)}
+        ${PAGINAS.buscas.conferencia(p)}
 
         <details class="card manual"><summary><b>5. 🖐️ Buscas à mão (só o que faltar)</b> <small>${buscas.filter(b => (p.busca.executadas[b.id] || {}).feita).length}/${buscas.length} feitas</small></summary>
         <div class="card aviso-captcha">🛡️ <b>CAPTCHA, verificação de segurança ou login?</b> Resolva você mesmo na página da base e depois continue.</div>
@@ -244,6 +245,25 @@ PAGINAS.buscas = {
                 <label class="campo-inline">triados <input type="number" min="0" data-acao="busca-n" data-campo="triados" data-id="${escAttr(b.id)}" value="${escAttr(e.triados ?? '')}" style="width:5rem"></label></div></div>`; }).join('')}</details>`).join('')
             : '<div class="vazio">Preencha ao menos duas famílias de termos para gerar as buscas.</div>'}</details>
         <div class="card"><div class="botoes"><button type="button" class="btn btn-primary" data-acao="baixar-doc" data-doc="relbusca">⬇ Relatório da busca (.docx)</button><button type="button" class="btn btn-secondary" data-acao="baixar-doc" data-doc="formbusca">⬇ Formulário de busca (.docx)</button><button type="button" class="btn btn-secondary" data-acao="importar-doc" data-doc="relbusca">⇪ Importar relatório da busca (.docx)</button><button type="button" class="btn btn-secondary" data-acao="importar-doc" data-doc="formbusca">⇪ Importar formulário de busca (.docx)</button></div></div>`;
+    },
+    conferencia(p) {
+        const ia = p.busca.conferencia, loc = conferirPedido(p);
+        if (!ia && !loc.docs.length) return '';
+        const cls = v => (v === 'muito parecido' || v === 'antecipada' ? 'erro' : v === 'parecido' || v === 'parcialmente antecipada' ? 'aviso' : v ? 'ok' : '');
+        const frase = v => ({ 'muito parecido': 'Há documento muito parecido: risco para a novidade.', 'parecido': 'Há documentos parecidos: confira as diferenças antes de depositar.', 'nada parecido': 'Nada parecido encontrado nas características comparadas.' }[v] || '');
+        const reivsIA = ia && ia.reivindicacoes.length ? `<div class="tabela-rolagem"><table class="tabela"><thead><tr><th>Reiv.</th><th>Situação</th><th>Documentos que a atingem</th><th>O que nenhum documento divulga</th></tr></thead><tbody>${ia.reivindicacoes.map(r => `<tr><td class="col-centro">${r.numero}</td><td><span class="selo-conf ${cls(r.situacao)}">${esc(r.situacao)}</span></td><td>${r.documentos.map(esc).join(', ') || '—'}</td><td>${esc(r.nova) || '—'}${r.obs ? `<br><small>${esc(r.obs)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '';
+        const docsLoc = loc.docs.slice(0, 10).map(d => `<tr><td>${esc(d.r.num || d.r.titulo)}</td><td class="col-centro">${esc(d.r.categoria)}</td><td class="col-centro"><b>${d.q === loc.car.length ? '—' : d.pct + '%'}</b></td><td class="col-centro" style="white-space:nowrap">${d.s} / ${d.p} / ${d.nn} / ${d.q}</td></tr>`).join('');
+        const novas = loc.caracs.filter(c => c.nova), divulgadas = loc.caracs.filter(c => c.divulgam.length);
+        return `<div class="card"><h2>Conferência automática</h2>
+        <p class="nota">Compara o que a busca encontrou com as suas reivindicações. <b>Só lê:</b> não altera o relatório, as reivindicações, o resumo nem os desenhos.</p>
+        ${ia ? `<h3>Pela IA (retorno da busca${ia.data ? ', ' + dataBR(ia.data) : ''})</h3>
+        <ul class="alertas"><li class="${cls(ia.veredito)}"><b>${esc(ia.veredito || 'sem veredito')}</b>${ia.veredito ? ' — ' + frase(ia.veredito) : ''}${ia.maisProximo ? ` Mais próximo: <b>${esc(ia.maisProximo)}</b>.` : ''}</li></ul>${reivsIA}` : '<p class="nota">O retorno colado ainda não traz a conferência da IA (gere o prompt de novo: ele já pede).</p>'}
+        ${loc.docs.length ? `<h3>Pelo quadro comparativo</h3>
+        ${loc.semQuadro ? '<p class="nota">Preencha o quadro S/P/N (ou cole um retorno que o traga) para calcular a proximidade.</p>' : `<ul class="alertas"><li class="${cls(loc.veredito)}"><b>${esc(loc.veredito)}</b> — ${frase(loc.veredito)}${loc.maisProximo ? ` Mais próximo: <b>${esc(loc.maisProximo)}</b>.` : ''}</li>
+        ${divulgadas.map(c => `<li class="aviso">${c.codigo} já aparece em ${c.divulgam.map(esc).join(', ')}.</li>`).join('')}
+        ${novas.map(c => `<li class="ok">${c.codigo} não aparece em nenhum documento comparado: possível diferencial.</li>`).join('')}</ul>`}
+        <div class="tabela-rolagem"><table class="tabela"><thead><tr><th>Documento</th><th>Cat.</th><th>Proximidade</th><th>S / P / N / ?</th></tr></thead><tbody>${docsLoc}</tbody></table></div>
+        <p class="nota">Proximidade = (S + metade dos P) ÷ nº de características. Avaliação preliminar: a análise formal cabe ao NIT ou a um agente de PI.</p>` : ''}</div>`;
     },
     quadro(p) {
         const car = caracteristicasComparacao(p);

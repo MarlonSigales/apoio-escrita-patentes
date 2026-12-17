@@ -37,6 +37,24 @@ function ok(cond, nome) { RES.push([!!cond, nome]); }
     ok(lerRetornoJSON('Aqui está:\n```json\n' + RETORNO_EXEMPLO + '\n```\nfim') !== null, 'aceita o JSON dentro de um bloco ```json');
     ok(lerRetornoJSON('{"x":1}') === null && lerRetornoJSON('texto qualquer') === null, 'texto que não é o JSON cai na leitura de texto');
     ok(/apoio-escrita-patentes-busca/.test(gerarMD(p)) && !/relatório em PDF/.test(gerarMD(p)), 'o prompt pede o retorno em JSON, não em PDF');
+    // conferência automática: o prompt leva os documentos (só leitura) e o retorno é conferido sem alterar o pedido
+    const mdc = gerarMD(p);
+    ok(/1\.1 DOCUMENTOS DO PEDIDO \(somente leitura/.test(mdc) && mdc.includes(textoReivindicacao(p, p.reivindicacoes[0])) && mdc.includes(p.resumo.trim().slice(0, 40)), 'o prompt leva resumo e reivindicações completas para conferir');
+    ok(/3\.7 Conferência automática/.test(mdc) && /"conferencia"/.test(mdc) && /Não alterar os documentos do pedido/.test(mdc), 'o prompt pede a conferência por reivindicação e proíbe alterar os documentos');
+    const sv = normalizarPedido(pedidoVazio());
+    ok(!/1\.1 DOCUMENTOS DO PEDIDO/.test(gerarMD(sv)), 'sem resumo nem reivindicações, o bloco de documentos não aparece');
+    ok(rj.conferencia && rj.conferencia.veredito === 'nada parecido' && rj.conferencia.reivindicacoes[0].situacao === 'parcialmente antecipada', 'lê a conferência da IA (veredito e situação por reivindicação)');
+    const cf = exemploPressao();
+    const antes = JSON.stringify([cf.relatorio, cf.reivindicacoes, cf.resumo, cf.desenhos]);
+    aplicarRetorno(cf, JSON.stringify({ formato: 'apoio-escrita-patentes-busca', registro: [], documentos: [{ numero: 'US 1234567 B2', titulo: 'Wireless portable pressure monitor', categoria: 'X', relevancia: 5, caracteristicas: { C1: 'S', C2: 'S', C3: 'S', C4: 'S', C5: 'S' } }], conferencia: { veredito: 'muito parecido', documento_mais_proximo: 'US 1234567 B2', reivindicacoes: [{ numero: 1, situacao: 'antecipada', documentos: ['US 1234567 B2'] }] } }));
+    ok(JSON.stringify([cf.relatorio, cf.reivindicacoes, cf.resumo, cf.desenhos]) === antes, 'importar a busca não altera relatório, reivindicações, resumo nem desenhos');
+    ok(cf.busca.conferencia.veredito === 'muito parecido' && cf.busca.conferencia.reivindicacoes[0].situacao === 'antecipada', 'a conferência mais recente substitui a anterior');
+    const lc = conferirPedido(cf);
+    ok(lc.veredito === 'muito parecido' && lc.maisProximo === 'US 1234567 B2' && lc.docs[0].pct === 100, 'conferência pelo quadro: documento com tudo S fica 100% e muito parecido');
+    const lv = exemploPressao(); lv.busca.resultados.forEach(r => { r.carac = { C1: 'N', C2: 'N' }; r.categoria = 'A'; });
+    const lcv = conferirPedido(lv);
+    ok(lcv.veredito === 'nada parecido' && lcv.caracs[0].nova && lcv.caracs[1].nova, 'características N em todos viram possíveis diferenciais');
+    ok(/Conferência automática/.test(PAGINAS.buscas.conferencia(cf)) && /antecipada/.test(PAGINAS.buscas.conferencia(cf)), 'a etapa de buscas mostra a conferência');
     const ret = lerRetornoBusca('INPI - (http://www.inpi.gov.br/)\nManômetro digital / 16\nSensor de pressão / 1843\n\nUSPTO\nPressure sensor / 1538402\n\n- PI 9203934-0 A — Dispositivo de medição de pressão\nforam encontradas anterioridades? [ x ] Não');
     ok(ret.registro.length === 3 && ret.registro.some(r => r.base === 'uspto' && r.n === 1538402) && ret.resultados.length === 1 && ret.achou === false, 'continua lendo retorno antigo em texto (PDF copiado)');
     const tab = lerRetornoBusca('| Base | Sequência exata | Resultados | Triados |\n|---|---|---|---|\n| Espacenet | ctxt = "pressure sensor" | 34 | 25 |\n\n| Registro | Nome | Resumo | Nível de proximidade |\n|---|---|---|---|\n| BR 10 2016 023064 B1 | Dosador | x | Alta |');
