@@ -22,7 +22,17 @@ function objetoDoResumo(resumo) {
     return semFinal(x.split(/\s+que\s+(?:irá|vai|será|é|permite|possui)(?=\s)/i)[0]);
 }
 
+/** Pré-preenchimento em cadeia; com a patente travada, nada muda nas partes travadas (e o aviso não as cita). */
 function autoPreencher(p) {
+    const trav = caminhosTravados(p);
+    if (!trav.length) return autoPreencherLivre(p);
+    const feito = autoPreencherLivre(p);
+    restaurarTravados(p);
+    const deParte = f => /^resumo$/.test(f) ? 'resumo' : /reivindica/.test(f) ? 'reivindicacoes' : /figura|FIGURA/.test(f) ? 'desenhos' : /^relatório:/.test(f) ? 'relatorio' : '';
+    return feito.filter(f => !trav.includes(deParte(f)));
+}
+
+function autoPreencherLivre(p) {
     const feito = [];
     const put = (caminho, valor, rot) => {
         if (!valor || p.autoFeito[caminho]) return;

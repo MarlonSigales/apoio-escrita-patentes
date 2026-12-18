@@ -62,6 +62,7 @@ PAGINAS.inicio = {
         </div></div>
         <div class="card cartao-importar" id="importar-docx"><h2>📥 Importar o pedido já feito em Word</h2>
             <p class="nota">Um arquivo com tudo (RELATÓRIO DESCRITIVO, REIVINDICAÇÕES, DESENHOS e RESUMO, em qualquer ordem) ou os documentos separados: cada parte vai para o seu lugar. As figuras viram células editáveis do editor (imagem de fundo + setas, textos e a seleção de área ⬚ para mover partes), com as legendas tiradas da breve descrição dos desenhos. Formulários da universidade e da busca também entram (escolha os arquivos juntos).</p>
+            <label class="trava-caixa"><input type="checkbox" data-acao="trava" ${p.trava.ativo ? 'checked' : ''}> <span>🔒 <b>Patente pronta:</b> não deixar alterar os documentos carregados (Relatório, Reivindicações, Desenhos, Resumo e título). Marque antes ou depois de importar; o app continua gerando as buscas, a conferência e os formulários da universidade.${p.trava.ativo && p.trava.partes.length ? ` <small>Travados: ${p.trava.partes.map(k => esc(NOMES_TRAVA[k])).join(', ')}.</small>` : ''}</span></label>
             <div class="botoes">${htmlImportarDoc('pedido', 'Importar .docx (um ou vários)')}</div></div>
         ${cab.slice(fimTitulo)}
         <div class="painel-jogo card">

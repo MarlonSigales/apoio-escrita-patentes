@@ -219,3 +219,10 @@ input[type=date] { display: block; width: 100%; padding: 0.42rem 0.6rem; border:
 .selo-conf.erro { background: #fdeceb; color: #8c1d18; }
 .selo-conf.aviso { background: #fff6dc; color: #6b5300; }
 .selo-conf.ok { background: #eef7f4; color: #1f5f45; }
+/* trava "patente pronta" */
+.trava-caixa { display: flex; gap: .5rem; align-items: flex-start; margin: .6rem 0; font-size: .9rem; line-height: 1.4; cursor: pointer; }
+.trava-caixa input { margin-top: .2rem; flex: none; }
+.aviso-trava { background: #fff6dc; color: #6b5300; border-left: 4px solid #d4a017; font-size: .9rem; }
+.fig-celula.travada .fig-svg, .fig-celula.travada .fig-ferr { pointer-events: none; opacity: .85; }
+.btn:disabled, .btn-icone:disabled, .chip:disabled, .ferr:disabled, .btn-link:disabled { opacity: .45; cursor: not-allowed; }
+textarea:disabled, input:disabled, select:disabled { background: #f6f6f3; color: #333; cursor: not-allowed; }

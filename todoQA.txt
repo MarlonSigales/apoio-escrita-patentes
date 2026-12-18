@@ -2,7 +2,7 @@
 
 TODO / QA — Apoio à Escrita de Patentes
 Marcadores: [fazer] [futuro] [resolvido] [rejeitado]
-Atualizado em 17/12/2026 (versão 5).
+Atualizado em 17/12/2026 (versão 6).
 
 === DIRETRIZES PERMANENTES
 - SIMPLES PARA QUALQUER ALUNO: quem nunca escreveu patente consegue usar sem manual. Antes de fechar um item: (1) dá para fazer
@@ -66,6 +66,12 @@ Atualizado em 17/12/2026 (versão 5).
    veredito, documento mais próximo, situação livre / parcialmente antecipada / antecipada, o que é novo). O app lê a
    conferência e também calcula a proximidade pelo quadro S/P/N (card "Conferência automática" na etapa Buscas).
    Nada disso altera relatório, reivindicações, resumo ou desenhos.
+24 [resolvido 17/12/2026] Caixa "🔒 Patente pronta" (cartão de importar do Início; aviso com "manter travado" no topo das
+   páginas travadas): relatório, reivindicações, desenhos (e idioma), resumo e título carregados ficam como estão. Marcada antes
+   ou depois da importação; partes vazias podem ser importadas e são travadas ao receber conteúdo. Cópia guardada no pedido
+   (vai no JSON): qualquer mudança é desfeita ao salvar; campos, rascunhos, IA, editor de figuras e reimportação das partes
+   travadas ficam desligados; o pré-preenchimento não as toca. Buscas, conferência e formulários da universidade seguem livres.
+   Destravar pede confirmação.
 2 [futuro] Ampliar o catálogo IPC/CPC (hoje ~80 classes, foco em agro, eletrônica e controle).
 3 [futuro] Ler PDF direto como fonte (hoje: copiar e colar o texto).
 4 [futuro] Nuvem da equipe (MEGA), como no Projeto Conceitual, com senha e dados resguardados.
@@ -89,3 +95,10 @@ Atualizado em 17/12/2026 (versão 5).
   desenhos, proximidade pelo quadro, diferenciais com N em todos, card na etapa Buscas).
 - Playwright 360/768/1024/1920 na etapa Buscas com o exemplo: card aparece, sem erro. Em 1024 px o menu ▾ do topo já
   estourava 9 px antes desta versão (pendência antiga, fora deste item).
+
+=== QA (17/12/2026, versão 6)
+- tests/testes.html: 118 de 118 (8 novos da trava: partes e título travados, alteração desfeita, pré-preenchimento e busca
+  não mexem, trava antes de importar, parte nova travada, trava no JSON, destravar).
+- Playwright: caixa no Início → 20/20 campos das reivindicações desligados, resumo/relatório/desenhos sem campo editável,
+  aviso no topo; forçar mudança e "+ Independente" desfeitos; .docx de reivindicações importado com trava ligada fica travado
+  e uma 2ª importação (substituir) não muda nada; destravar libera.

@@ -55,6 +55,24 @@ function ok(cond, nome) { RES.push([!!cond, nome]); }
     const lcv = conferirPedido(lv);
     ok(lcv.veredito === 'nada parecido' && lcv.caracs[0].nova && lcv.caracs[1].nova, 'características N em todos viram possíveis diferenciais');
     ok(/Conferência automática/.test(PAGINAS.buscas.conferencia(cf)) && /antecipada/.test(PAGINAS.buscas.conferencia(cf)), 'a etapa de buscas mostra a conferência');
+    // trava "patente pronta": documentos carregados não mudam
+    const tv = exemploPressao(); tv.trava.ativo = true;
+    const tvNovas = travarPreenchidos(tv);
+    ok(['relatorio', 'reivindicacoes', 'desenhos', 'resumo'].every(k => tvNovas.includes(k)) && campoTravado(tv, 'reivindicacoes.#x.texto') && campoTravado(tv, 'titulo') && !campoTravado(tv, 'ficha.campo'), 'trava: partes com conteúdo e o título ficam travados; a ficha não');
+    const tvAntes = JSON.stringify([tv.titulo, tv.relatorio, tv.reivindicacoes, tv.desenhos, tv.resumo]);
+    tv.titulo = 'Outro'; tv.resumo = 'mudado'; tv.reivindicacoes[0].texto = 'mudado'; tv.relatorio.campo = ''; tv.desenhos.pop();
+    ok(restaurarTravados(tv) >= 5 && JSON.stringify([tv.titulo, tv.relatorio, tv.reivindicacoes, tv.desenhos, tv.resumo]) === tvAntes, 'trava: qualquer alteração é desfeita');
+    tv.relatorio.exemplos = ''; tv.autoFeito = {};
+    autoPreencher(tv);
+    ok(JSON.stringify([tv.titulo, tv.relatorio, tv.reivindicacoes, tv.desenhos, tv.resumo]) === tvAntes, 'trava: o pré-preenchimento não mexe nos documentos travados');
+    aplicarRetorno(tv, RETORNO_EXEMPLO);
+    ok(JSON.stringify([tv.titulo, tv.relatorio, tv.reivindicacoes, tv.desenhos, tv.resumo]) === tvAntes && tv.busca.resultados.length > 0, 'trava: a busca continua funcionando sem alterar os documentos');
+    const tp = normalizarPedido(pedidoVazio()); tp.trava.ativo = true;
+    ok(travarPreenchidos(tp).length === 0 && caminhosTravados(tp).length === 0, 'trava ligada antes de importar não trava partes vazias');
+    tp.resumo = 'Resumo importado.'; ok(travarPreenchidos(tp).join() === 'resumo' && campoTravado(tp, 'resumo'), 'parte que recebe conteúdo passa a ser travada');
+    const tj = normalizarPedido(JSON.parse(JSON.stringify(tv))); tj.resumo = 'x'; restaurarTravados(tj);
+    ok(tj.trava.ativo && tj.resumo === tv.resumo, 'a trava vai junto no JSON do pedido');
+    destravar(tv); tv.resumo = 'livre'; ok(restaurarTravados(tv) === 0 && tv.resumo === 'livre', 'destravar libera a edição');
     const ret = lerRetornoBusca('INPI - (http://www.inpi.gov.br/)\nManômetro digital / 16\nSensor de pressão / 1843\n\nUSPTO\nPressure sensor / 1538402\n\n- PI 9203934-0 A — Dispositivo de medição de pressão\nforam encontradas anterioridades? [ x ] Não');
     ok(ret.registro.length === 3 && ret.registro.some(r => r.base === 'uspto' && r.n === 1538402) && ret.resultados.length === 1 && ret.achou === false, 'continua lendo retorno antigo em texto (PDF copiado)');
     const tab = lerRetornoBusca('| Base | Sequência exata | Resultados | Triados |\n|---|---|---|---|\n| Espacenet | ctxt = "pressure sensor" | 34 | 25 |\n\n| Registro | Nome | Resumo | Nível de proximidade |\n|---|---|---|---|\n| BR 10 2016 023064 B1 | Dosador | x | Alta |');

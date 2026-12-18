@@ -39,6 +39,8 @@ function valorDe(el) {
 
 // ------------------------------------------------------------ salvar e redesenhar
 function salvar() {
+    if (restaurarTravados(App.p)) { avisar('🔒 Patente pronta: os documentos travados não mudam (a alteração foi desfeita).', 'aviso', 5000); App._redesenhar = true; }
+    if (App._redesenhar && !App._desenhando) { App._redesenhar = false; App._desenhando = true; setTimeout(() => { App._desenhando = false; renderPagina(true); }, 0); }
     clearTimeout(App._t);
     App._t = setTimeout(() => {
         if (!Armazem.salvar(App.p)) avisar('Não consegui salvar no navegador (memória cheia?). Baixe o ZIP.', 'erro', 6000);
@@ -98,6 +100,7 @@ function renderPagina(manter = false) {
     const i = ETAPAS.findIndex(e => e.id === App.pagina);
     const ant = ETAPAS[i - 1], prox = ETAPAS[i + 1];
     $('#etapa-nav').innerHTML = (ant ? `<a class="btn btn-secondary" href="#/${ant.id}"><small>◀ anterior</small>${esc(ant.titulo)}</a>` : '') + (prox ? `<a class="btn btn-primary etapa-nav-proxima" href="#/${prox.id}"><small>próxima ▶</small>${esc(prox.titulo)}</a>` : '');
+    aplicarTravaNaTela();
     hidratarImagens();
     montarMenu();
     if (manter) window.scrollTo(0, y); else window.scrollTo(0, 0);
@@ -120,6 +123,42 @@ function rota() {
     }
     document.body.classList.remove('sidebar-aberta');
     renderPagina();
+}
+
+/** Com a patente pronta travada: aviso no topo das páginas travadas e campos/botões que mudariam os documentos desligados. */
+const ACOES_TRAVADAS = { relatorio: ['rascunho-tudo', 'aplicar-relatorio-ia', 'desfazer-relatorio-ia'], reivindicacoes: ['rascunho-reivindicacoes', 'add-reiv-ind', 'add-reiv-dep', 'subir-reiv'],
+    desenhos: ['add-desenho', 'fig-mover', 'fig-tool', 'fig-grade', 'imagem-desenho', 'fig-tirar-fundo'], resumo: [] };
+function aplicarTravaNaTela() {
+    const p = App.p;
+    if (!caminhosTravados(p).length) return;
+    const pagTrav = p.trava.partes.includes(App.pagina);
+    if (pagTrav) {
+        const c = $('#app .container');
+        if (c) c.insertAdjacentHTML('afterbegin', `<div class="card aviso-trava">🔒 <b>Patente pronta:</b> ${esc(NOMES_TRAVA[App.pagina])} travado${App.pagina === 'reivindicacoes' || App.pagina === 'desenhos' ? 's' : ''} desde ${dataBR(p.trava.data)}. Dá para ler, baixar e usar nas buscas, mas nada é alterado. <label class="campo-inline"><input type="checkbox" data-acao="trava" checked> manter travado</label></div>`);
+    }
+    for (const el of $$('#app [data-c]')) if (campoTravado(p, el.dataset.c)) { el.disabled = true; el.title = 'Travado: patente pronta'; }
+    const acoes = Object.entries(ACOES_TRAVADAS).filter(([k]) => p.trava.partes.includes(k)).flatMap(([, a]) => a);
+    for (const el of $$('#app [data-acao]')) {
+        const a = el.dataset.acao;
+        const bloq = acoes.includes(a) || (a === 'remover' && p.trava.partes.includes(el.dataset.lista)) || (a === 'rascunho' && campoTravado(p, el.dataset.c || '')) ||
+            (a === 'rascunho-tudo' && p.trava.partes.includes(el.dataset.parte)) || (a === 'importar-doc' && p.trava.partes.includes(el.dataset.doc));
+        if (bloq) { el.disabled = true; el.title = 'Travado: patente pronta'; }
+    }
+    if (p.trava.partes.includes('desenhos')) for (const f of $$('#app .fig-celula')) f.classList.add('travada');
+}
+
+/** Liga ou desliga a trava "patente pronta". */
+function mudarTrava(ligar, el) {
+    const p = App.p;
+    if (ligar) {
+        p.trava.ativo = true;
+        const novas = travarPreenchidos(p);
+        avisar(novas.length ? '🔒 Travados: ' + novas.map(k => NOMES_TRAVA[k]).join(', ') + ' (e o título). Nada neles será alterado.' : '🔒 Trava ligada: o que você importar agora (relatório, reivindicações, desenhos, resumo) fica travado.', 'ok', 7000);
+    } else {
+        if (!confirm('Destravar a patente pronta? Relatório, reivindicações, desenhos, resumo e título voltam a poder ser alterados (inclusive pelo pré-preenchimento).')) { if (el) el.checked = true; return; }
+        destravar(p); avisar('Trava desligada: os documentos podem ser alterados.', 'aviso', 5000);
+    }
+    mudou();
 }
 
 /** Mudança feita fora de um campo (botão): salva, recalcula e redesenha a página mantendo a rolagem. */
@@ -149,6 +188,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
     const el = e.target;
+    if (el.dataset.acao === 'trava') { mudarTrava(el.checked, el); return; }
     // selects, datas, checkboxes e rádios que mudam a página (ex.: tipo da reivindicação, vínculo)
     if (el.dataset.c && (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio' || el.type === 'date')) {
         gravarCaminho(App.p, el.dataset.c, valorDe(el)); mudou();
@@ -266,7 +306,9 @@ const ACOES = {
             catch (e) { avisar(`${a.name}: ${e.message}`, 'erro', 8000); }
         }
         if (!lidos.length) return;
-        const ocupados = [...new Set(lidos.flatMap(l => importacaoSobrescreve(App.p, l)))];
+        const travadas = lidos.flatMap(l => l.ocupa).filter(k => parteTravada(App.p, k));
+        if (travadas.length) avisar('🔒 Patente pronta: ' + [...new Set(travadas)].map(k => NOMES_TRAVA[k]).join(', ') + ' continuam como estão (travados).', 'aviso', 7000);
+        const ocupados = [...new Set(lidos.flatMap(l => importacaoSobrescreve(App.p, l)))].filter(k => !parteTravada(App.p, k));
         let modo = 'completar';
         if (ocupados.length) modo = confirm(`Já há conteúdo em: ${ocupados.map(k => NOMES_IMPORT[k]).join(', ')}.\n\nOK = substituir pelo que está no arquivo\nCancelar = só completar o que está vazio\n\n(Dá para desfazer.)`) ? 'substituir' : 'completar';
         DesfazerImport.guardar(JSON.parse(JSON.stringify(App.p)));
@@ -280,6 +322,9 @@ const ACOES = {
             } catch (e) { avisar(`${l.nome}: ${e.message}`, 'erro', 8000); }
         }
         if (lidos.some(l => l.ocupa.some(k => ['relatorio', 'reivindicacoes', 'desenhos', 'resumo'].includes(k)))) feito.push(...completarFichaImportada(App.p));
+        restaurarTravados(App.p);
+        const novasTrav = travarPreenchidos(App.p);
+        if (novasTrav.length) feito.push('🔒 travados: ' + novasTrav.map(k => NOMES_TRAVA[k]).join(', '));
         App.placar = null;
         avisar(feito.length ? `Importado (${lidos.map(l => NOMES_IMPORT[l.id === 'pedido' ? (l.ocupa.length === 1 ? l.ocupa[0] : 'pedido') : l.id]).join(', ')}): ${feito.slice(0, 10).join(', ')}${feito.length > 10 ? '…' : ''}` : 'Nada novo para preencher (escolha "substituir" para trocar o que já existe).', feito.length ? 'ok' : 'aviso', 9000);
         mudou();

@@ -55,6 +55,7 @@ function pedidoVazio() {
             analise: { diferenciais: [], ameacas: [], lacunas: [], recomendacoes: [], prazos: '', data: '' },  // vindos do JSON da IA
             conferencia: null    // { veredito, maisProximo, data, reivindicacoes: [{ numero, situacao, documentos, nova, obs }] } vinda do JSON da IA
         },
+        trava: { ativo: false, partes: [], copia: {}, data: '' },   // patente pronta: documentos do INPI que não podem mudar
         autoFeito: {},           // campos já pré-preenchidos uma vez (não repreenche o que o aluno apagou)
         relatorio: { campo: '', fundamentos: '', problemaSolucao: '', desenhos: '', descricao: '', exemplos: '' },
         reivindicacoes: [],      // { id, dep: null | número da reivindicação, texto }
@@ -95,6 +96,48 @@ function inventorVazio() {
         qualificacao: 'Aluno Graduação', vinculo: 'Sim', instituicao: '', inventor: true, notificante: false, percentual: '', daFicha: false };
 }
 
+// ------------------------------------------------------------ trava "patente pronta"
+/**
+ * Com a caixa "Patente pronta" marcada, os documentos do INPI que já têm conteúdo (relatório, reivindicações,
+ * desenhos, resumo) e o título ficam como estavam: uma cópia é guardada e qualquer mudança é desfeita ao salvar.
+ * Partes ainda vazias podem ser importadas e passam a ser travadas assim que recebem conteúdo.
+ */
+const PARTES_TRAVA = { relatorio: ['relatorio'], reivindicacoes: ['reivindicacoes'], desenhos: ['desenhos', 'figuraResumo', 'idiomaDesenhos'], resumo: ['resumo', 'figuraResumo'] };
+const NOMES_TRAVA = { relatorio: 'Relatório Descritivo', reivindicacoes: 'Reivindicações', desenhos: 'Desenhos', resumo: 'Resumo' };
+function parteTemConteudo(p, k) {
+    if (k === 'relatorio') return Object.values(p.relatorio).some(v => String(v || '').trim());
+    if (k === 'reivindicacoes') return p.reivindicacoes.some(r => String(r.texto || '').trim());
+    if (k === 'desenhos') return p.desenhos.some(d => d.img || (d.elementos || []).length || String(d.legenda || '').trim());
+    if (k === 'resumo') return !!String(p.resumo || '').trim();
+    return false;
+}
+function caminhosTravados(p) {
+    const t = p && p.trava;
+    if (!t || !t.ativo || !t.partes.length) return [];
+    return [...new Set(['titulo', 'natureza', ...t.partes.flatMap(k => PARTES_TRAVA[k] || [])])];
+}
+function campoTravado(p, caminho) { return caminhosTravados(p).some(c => caminho === c || String(caminho).startsWith(c + '.')); }
+function parteTravada(p, k) { return !!(p.trava && p.trava.ativo && p.trava.partes.includes(k)); }
+/** Trava as partes que já têm conteúdo e ainda não estavam travadas. Devolve as que entraram. */
+function travarPreenchidos(p) {
+    if (!p.trava || !p.trava.ativo) return [];
+    const novas = Object.keys(PARTES_TRAVA).filter(k => !p.trava.partes.includes(k) && parteTemConteudo(p, k));
+    p.trava.partes.push(...novas);
+    for (const c of caminhosTravados(p)) if (!(c in p.trava.copia)) p.trava.copia[c] = JSON.parse(JSON.stringify(p[c] ?? ''));
+    if (novas.length) p.trava.data = hojeISO();
+    return novas;
+}
+/** Desfaz qualquer mudança nas partes travadas. Devolve quantos caminhos foram restaurados. */
+function restaurarTravados(p) {
+    let n = 0;
+    for (const c of caminhosTravados(p)) {
+        if (!(c in p.trava.copia)) continue;
+        if (JSON.stringify(p[c]) !== JSON.stringify(p.trava.copia[c])) { p[c] = JSON.parse(JSON.stringify(p.trava.copia[c])); n++; }
+    }
+    return n;
+}
+function destravar(p) { p.trava = { ativo: false, partes: [], copia: {}, data: '' }; }
+
 function normalizarPedido(p) {
     const base = pedidoVazio();
     const fundir = (alvo, modelo) => {
@@ -119,6 +162,9 @@ function normalizarPedido(p) {
     p.busca.registroColado = (p.busca.registroColado || []).map(r => Object.assign({ id: uid(), base: '', consulta: '', n: '', triados: '' }, r));
     p.busca.resultados = deduplicarResultados(p.busca.resultados);
     if (!Array.isArray(p.ideia.rodadas)) p.ideia.rodadas = [];
+    if (!Array.isArray(p.trava.partes)) p.trava.partes = [];
+    if (!p.trava.copia || typeof p.trava.copia !== 'object') p.trava.copia = {};
+    p.trava.ativo = !!p.trava.ativo;
     return p;
 }
 
