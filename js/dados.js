@@ -20,7 +20,7 @@ function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toSt
 function paragrafos(t) { return String(t || '').split(/\n\s*\n|\r\n\s*\r\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean); }
 function palavras(t) { return (String(t || '').match(/[\p{L}\p{N}][\p{L}\p{N}\-]*/gu) || []).length; }
 function maiusculo(t) { return String(t || '').toLocaleUpperCase('pt-BR'); }
-function hojeISO() { return new Date().toISOString().slice(0, 10); }
+function hojeISO() { return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
 function somarMeses(iso, meses) {
     if (!iso) return '';
     const d = new Date(iso + 'T12:00:00');

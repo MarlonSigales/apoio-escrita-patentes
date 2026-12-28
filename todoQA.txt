@@ -105,3 +105,6 @@ Atualizado em 17/12/2026 (versão 6).
 
 [resolvido — 27/12/2026] Curadoria de dez/2026: ícones SVG (Lucide) no lugar dos emojis em toda a tela, trocados na hora por js/icones.js; campos editáveis não são tocados; link de volta à Central de Aplicativos (da organização) no menu lateral.
    QA: testes automáticos ok; 15 telas sem erro; pedido gerado pela Gestão de Projetos abre.
+
+[resolvido — 27/12/2026] Data de hoje: depois das 21h (Brasília) saía a do dia seguinte, porque usava o horário UTC; agora usa o fuso do computador.
+   QA: relógio em 22h de Brasília mostra 27/12; em Tóquio, 28/12.
