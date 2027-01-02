@@ -72,7 +72,7 @@ const aspas = t => (/\s/.test(t) ? `"${t}"` : t);
 function grupoOU(lista) { return lista.length ? '(' + lista.map(aspas).join(' OR ') + ')' : ''; }
 
 function classesBusca(p) {
-    const manuais = (p.classes.manuais.match(/[A-H]\d{2}[A-Z]\s?\d{1,4}\/\d{2,6}|[A-H]\d{2}[A-Z]\b/g) || []).map(s => s.trim());
+    const manuais = (p.classes.manuais.match(/[A-HY]\d{2}[A-Z]\s?\d{1,4}\/\d{2,6}|[A-HY]\d{2}[A-Z]\b/g) || []).map(s => s.trim());
     return [...new Set([...p.classes.marcadas, ...manuais])];
 }
 
@@ -139,7 +139,7 @@ function gerarBuscas(p) {
         const inst = listaTermos(p.contexto.instituicao)[0];
         if (inst) add('scholar', 'G', `${grupoOU(fg[0].pt.slice(0, 2))} "${inst}"`, 'https://scholar.google.com/scholar?q=' + encodeURIComponent(`${grupoOU(fg[0].pt.slice(0, 2))} "${inst}"`), 'Trabalhos da própria instituição: divulgação anterior conta como estado da técnica.');
     }
-    return out;
+    return out.sort((a, b) => (b.base === 'espacenet') - (a.base === 'espacenet'));   // Espacenet primeiro; as outras na ordem de sempre
 }
 
 /** Parágrafo de estado da técnica para o relatório, a partir dos resultados registrados. */
@@ -154,9 +154,10 @@ function textoEstadoTecnica(p) {
 
 // ------------------------------------------------------------ prompt padrão (.md)
 const MD_FIXO = `## 2. BASES OBRIGATÓRIAS
-1. INPI — busca de patentes (busca.inpi.gov.br/pePI)
-2. WIPO PATENTSCOPE
-3. Espacenet (EPO)
+Comece pelo Espacenet e depois consulte **todas** as outras, nesta ordem. Achar documentos no Espacenet não dispensa nenhuma base. Se uma não puder ser acessada, registre \`"acessada": false\` e diga o motivo.
+1. Espacenet (EPO) — worldwide.espacenet.com
+2. INPI — busca de patentes (busca.inpi.gov.br/pePI)
+3. WIPO PATENTSCOPE
 4. USPTO (Patent Public Search — PPUBS)
 5. Google Patents
 6. Literatura não patentária: Google Acadêmico, SciELO, periódicos e anais da área, repositórios institucionais (teses/TCCs), catálogos de fabricantes e vídeos de produtos.
@@ -358,7 +359,7 @@ function lerMD(md) {
         if (area && !area[1].includes('{{') && !r.area) r.area = area[1].trim();
         const dep = l.match(/^\s*[-*]?\s*\*{0,2}E\)\*{0,2}.*?:\s*(.+)$/) || l.match(/Depositantes e inventores a pesquisar[^:]*:\s*(.+)$/i);
         if (dep && !dep[1].includes('{{')) r.depositantes = dep[1].trim();
-        for (const m of l.matchAll(/\b([A-H]\d{2}[A-Z])\s?(\d{1,4}\/\d{2,6})\b/g)) r.classes.push(m[1] + ' ' + m[2]);
+        for (const m of l.matchAll(/\b([A-HY]\d{2}[A-Z])\s?(\d{1,4}\/\d{2,6})\b/g)) r.classes.push(m[1] + ' ' + m[2]);
         if (/divulga|defesa|congresso|publica/i.test(l)) for (const m of l.matchAll(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g)) {
             const antes = l.slice(0, m.index).split(/[.;]/).pop().replace(/\*\*/g, '').trim();
             r.datas.push({ data: `${m[3]}-${m[2]}-${m[1]}`, meio: (antes || limpo(l)).replace(/\s+(em|no dia)$/i, '').slice(0, 80) });

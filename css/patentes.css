@@ -246,3 +246,32 @@ body:not([data-modo="patente"]) .topbar-zip { border-radius: 6px; }
   .reg-tab td[data-rot]::before { content: attr(data-rot); display: block; font-size: 0.8rem; color: var(--suave); }
   .reg-tab td input, .reg-tab td select, .reg-tab td textarea { width: 100% !important; }
 }
+
+/* modo guiado (js/guia.js) */
+.guia { max-width: 760px; margin: 0 auto; }
+.guia-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: var(--suave); margin-bottom: 0.4rem; }
+.guia h1 { font-size: 1.5rem; margin: 1rem 0 0.3rem; }
+.guia-d { font-size: 1.05rem; margin-bottom: 0.9rem; }
+.guia-corpo .botoes { margin-top: 0.9rem; }
+.guia-corpo > textarea { width: 100%; margin-top: 0.8rem; }
+.guia-ias { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0 0.3rem; }
+.guia-nav { display: flex; justify-content: space-between; gap: 0.6rem; margin: 1rem 0; }
+.guia-nav .btn, .guia-ias .btn { min-height: 46px; }
+.guia-nav .btn:last-child { margin-left: auto; }
+.guia-todas { text-align: center; }
+.guia-volta { margin-bottom: 0.8rem; }
+.guia-feito { background: var(--verde-claro); padding: 0.6rem 0.8rem; margin: 0.6rem 0; }
+.guia-ajuda { margin-top: 0.9rem; }
+.guia-classes { margin: 0.3rem 0; }
+.guia-fig { border-bottom: 1px solid var(--borda); padding: 0.7rem 0; }
+.guia-fig img { display: block; max-height: 160px; margin: 0.5rem 0; }
+.quem { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--verde-claro); color: var(--teal); }
+.quem.orientador { background: #fdf3d6; color: #6b4e00; }
+.quem.nit { background: #e3eaf6; color: #1f3f77; }
+.guia-quem { list-style: none; padding: 0; }
+.guia-quem li { margin: 0.5rem 0; }
+.termo { all: unset; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.termo:focus-visible { outline: 2px solid var(--verde); }
+.termo-exp { display: block; background: var(--verde-claro); color: var(--texto); padding: 0.5rem 0.7rem; margin: 0.4rem 0; font-size: 0.92rem; }
+body[data-guiado="1"] .topbar-docs, body[data-guiado="1"] .topbar-caderno { display: none; }
+@media (max-width: 640px) { .guia-ias .btn { width: 100%; } .guia .comecar-opcoes { grid-template-columns: 1fr; } }

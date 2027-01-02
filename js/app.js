@@ -52,7 +52,7 @@ function atualizarPlacar(comemorar = true) {
     const antes = App.placar;
     App.placar = placar(App.p);
     const pl = App.placar;
-    if (comemorar && antes) {
+    if (comemorar && antes && !guiado()) {
         const ganho = pl.xp - antes.xp;
         if (ganho > 0) soltarXP(ganho);
         const novas = pl.medalhas.filter(m => m.ok && !antes.medalhas.find(x => x.id === m.id).ok);
@@ -87,7 +87,8 @@ function montarMenu() {
         const st = estadoEtapa(pl, e.id);
         h += `<a href="#/${e.id}" class="sidebar-link ${App.pagina === e.id ? 'ativo' : ''} ${st ? 'etapa-' + st : ''} ${prox === e.id ? 'etapa-proxima' : ''}"><span class="sidebar-num">${st === 'feito' ? '✓' : e.icone}</span>${esc(e.titulo)}</a>`;
     }
-    $('#sidebar-nav').innerHTML = h;
+    document.body.dataset.guiado = guiado() ? '1' : '0';
+    $('#sidebar-nav').innerHTML = guiado() ? menuGuia(App.p) : h;
     $('#topbar-projeto-nome').textContent = nomeDoPedido(App.p) || 'Sem título';
     if (document.body.dataset.modo !== App.p.modo) {
         document.body.dataset.modo = App.p.modo;
@@ -106,6 +107,11 @@ function renderPagina(manter = false) {
     const ets = etapasDe(App.p), i = ets.findIndex(e => e.id === App.pagina);
     const ant = ets[i - 1], prox = ets[i + 1];
     $('#etapa-nav').innerHTML = (ant ? `<a class="btn btn-secondary" href="#/${ant.id}"><small>◀ anterior</small>${esc(ant.titulo)}</a>` : '') + (prox ? `<a class="btn btn-primary etapa-nav-proxima" href="#/${prox.id}"><small>próxima ▶</small>${esc(prox.titulo)}</a>` : '');
+    if (guiado()) {
+        $('#etapa-nav').innerHTML = '';
+        if (App.pagina !== 'inicio') $('#app .container').insertAdjacentHTML('afterbegin', '<div class="guia-volta"><button type="button" class="btn btn-primary btn-sm" data-acao="guia-ir" data-p="' + passoAtual(App.p) + '">Voltar ao passo a passo</button></div>');
+    }
+    explicarTermos($('#app'));
     aplicarTravaNaTela();
     hidratarImagens();
     montarMenu();
@@ -124,6 +130,7 @@ function rota() {
     App.pagina = PAGINAS[id] && etapasDe(App.p).some(e => e.id === id) ? id : 'inicio';
     const patente = !ehRegistro(App.p);
     if (patente && ['inventores', 'universidade', 'entrega', 'revisao'].includes(App.pagina)) sincronizarInventores(App.p, 'ficha');
+    if (patente && ['classificacao', 'buscas'].includes(App.pagina)) marcarClassesPelaIdeia(App.p);
     if (patente && App.pagina !== 'inicio' && App.pagina !== 'ficha' && temBase(App.p)) {
         const feito = autoPreencher(App.p);
         if (feito.length) { salvar(); atualizarPlacar(); avisar('⚡ Pré-preenchido com o que você já escreveu: ' + feito.slice(0, 6).join(', ') + (feito.length > 6 ? '…' : ''), 'ok', 6000); }
@@ -216,6 +223,7 @@ document.addEventListener('change', e => {
     } else if (el.dataset.acao === 'marcar-classe') {
         const m = App.p.classes.marcadas, c = el.dataset.cod;
         if (el.checked && !m.includes(c)) m.push(c); else if (!el.checked) m.splice(m.indexOf(c), 1);
+        const k = App.p.classes; k.auto = k.auto.filter(x => x !== c); k.recusadas = k.recusadas.filter(x => x !== c); if (!el.checked) k.recusadas.push(c);
         mudou();
     } else if (el.dataset.acao === 'busca-feita') {
         const b = gerarBuscas(App.p).find(x => x.id === el.dataset.id) || {};
@@ -367,7 +375,7 @@ const ACOES = {
         Armazem.salvar(App.p);
         App.placar = null; atualizarPlacar(false);
         $('#topbar-selo').textContent = 'pedido novo';
-        if (ehRegistro(App.p)) { if (/^#?\/?(inicio)?$/.test(location.hash)) renderPagina(); else location.hash = '#/inicio'; return avisar('Tudo limpo.'); }
+        if (ehRegistro(App.p) || guiado()) { if (/^#?\/?(inicio)?$/.test(location.hash)) renderPagina(); else location.hash = '#/inicio'; return avisar('Tudo limpo.'); }
         if (location.hash === '#/ficha') renderPagina(); else location.hash = '#/ficha';
         avisar('Tudo limpo. Comece pela ficha "Sua invenção".', 'ok', 5000);
     },
@@ -378,7 +386,8 @@ const ACOES = {
             const novo = /\.zip$/i.test(a.name) ? await lerZipProjeto(a) : await importarPedidoJSON(await a.text());
             if (temConteudo() && !confirm(`Abrir "${nomeDoPedido(novo) || a.name}"? O pedido que está aberto agora será substituído (exporte o JSON dele antes, se quiser guardar).`)) return;
             App.p = novo; App.placar = null; Armazem.salvar(App.p); atualizarPlacar(false);
-            const prox = proximaEtapa();
+            const prox = guiado() ? 'inicio' : proximaEtapa();
+            App.p.guia.tipo = true;
             avisar(`Pedido "${nomeDoPedido(App.p) || 'sem título'}" aberto. Continue de onde parou.`, 'ok', 5000);
             if (prox && location.hash !== '#/' + prox) location.hash = '#/' + prox; else renderPagina();
         } catch (e) { avisar('Não consegui abrir: ' + e.message, 'erro', 7000); }
@@ -588,7 +597,7 @@ const ACOES = {
     'fechar-menu'() { document.body.classList.remove('sidebar-aberta'); }
 };
 
-Object.assign(ACOES, ACOES_REG);
+Object.assign(ACOES, ACOES_REG, ACOES_GUIA);
 
 document.addEventListener('click', e => {
     const el = e.target.closest('[data-acao]');
@@ -676,6 +685,6 @@ function iniciar() {
     $('.sidebar-toggle').addEventListener('click', () => document.body.classList.toggle('sidebar-aberta'));
     $('#caderno-q').addEventListener('input', () => { clearTimeout(App._tc); App._tc = setTimeout(responderCaderno, 250); });
     $('#caderno-fechar').addEventListener('click', () => document.body.classList.remove('caderno-aberto'));
-    setTimeout(() => iniciarTour(), 600);
+    setTimeout(() => { if (!guiado()) iniciarTour(); }, 600);
 }
 document.addEventListener('DOMContentLoaded', iniciar);

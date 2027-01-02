@@ -46,7 +46,7 @@ const CAMPOS_REG = {
             { k: 'apresentacao', rot: 'Como ela se apresenta', tipo: 'sel', opts: ['Nominativa', 'Mista', 'Figurativa', 'Tridimensional', 'De posição'], dica: 'nominativa = só o nome; mista = nome + logotipo' },
             { k: 'natureza', rot: 'Natureza', tipo: 'sel', opts: ['Produto ou serviço', 'Coletiva', 'Certificação'] },
             { k: 'finalidade', rot: 'O que essa marca identifica?', tipo: 'area', obrig: true, dica: 'produtos e serviços reais, hoje e nos próximos anos' }] },
-        { t: 'Imagem', se: comImagem, extra: 'imagem', campos: [
+        { t: 'Imagem', se: comImagem, extra: 'imagem', nota: 'Os códigos de Viena descrevem os desenhos do logotipo. A IA sugere; confira na lista do INPI.', campos: [
             { k: 'descricaoImagem', rot: 'Descrição da imagem', tipo: 'area', obrig: true, se: comImagem },
             { k: 'viena', rot: 'Códigos de Viena', obrig: true, dica: 'de 1 a 5, separados por ;', ph: 'Ex.: 5.7.3; 26.1.1', se: d => ['Mista', 'Figurativa', 'Tridimensional'].includes(d.apresentacao) }] },
         { t: 'Classes e especificação', nota: 'Cada classe de Nice vira um pedido (e uma GRU). Prefira os itens da lista pré-aprovada do INPI.', campos: [

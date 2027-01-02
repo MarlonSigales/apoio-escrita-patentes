@@ -101,7 +101,8 @@ ${trechosFontesIA(p)}
 3. **Suficiência é obrigatória** (art. 24 da Lei 9.279/96): um técnico no assunto precisa conseguir reproduzir a invenção, e omitir algo essencial pode anular a patente. Mas deixe de fora o know-how que não é necessário para realizar a invenção (ajustes finos, valores de calibração, código, receitas de processo, fornecedores, custos, tolerâncias internas); quando um valor for necessário, use faixas. Liste em "segredos_mantidos" o que você deixou de fora de propósito, para o inventor guardar em sigilo.
 4. **Regras do INPI:** reivindicações numa frase só, começando pelo título (ou parte dele) e com "caracterizado por"; dependentes "de acordo com a reivindicação N"; resumo entre 50 e 200 palavras indicando a figura mais representativa; relatório com campo, fundamentos, problema e solução, breve descrição dos desenhos ("A FIGURA 1 ilustra…"), descrição detalhada e exemplos de concretização. Sem marketing, sem "nosso"/"eu", sem termos vagos ("etc.", "aproximadamente" sem faixa).
 5. **PI ou MU:** recomende e justifique em "natureza_justificativa". Se for MU, use uma só reivindicação independente e descreva pela forma ou disposição (desenhos obrigatórios).
-6. **Não invente** números de patente, resultados de ensaio, medidas ou empresas. O que faltar: escreva [COMPLETAR: o que falta] no texto e faça a pergunta em "perguntas". Não coloque nomes, CPF, e-mails ou endereços de pessoas.
+6. **Classifique em toda a IPC e a CPC**, e não só nas classes já marcadas: de 3 a 8 códigos completos, até o subgrupo, começando pelo que melhor descreve a invenção. Só use códigos que existem; se tiver navegador, confira primeiro no Espacenet (navegador CPC) e depois no IPCPUB.
+   **Não invente** números de patente, resultados de ensaio, medidas ou empresas. O que faltar: escreva [COMPLETAR: o que falta] no texto e faça a pergunta em "perguntas". Não coloque nomes, CPF, e-mails ou endereços de pessoas.
 7. **Corrija os "alertas_da_revisao"** do JSON acima, se fizer sentido.
 8. **Exame simulado.** Releia o pedido como um examinador rigoroso do INPI: matéria excluída (arts. 10 e 18), novidade (art. 11), atividade ou ato inventivo (arts. 13 e 14) contra cada documento da busca, suficiência (art. 24), clareza e suporte das reivindicações no relatório (art. 25) e unidade (arts. 22 e 23). Se "conferencia_da_busca" mostrar reivindicação antecipada, restrinja-a com a característica que nenhum documento mostra. Corrija no texto o que der e deixe em "exame" só o que depende do inventor.
 9. **Feche a rodada:** diga o que mudou, as próximas melhorias em ordem de prioridade e até 6 perguntas objetivas ao inventor. Na próxima rodada eu volto com as respostas.
@@ -125,7 +126,7 @@ Responda **somente** com um bloco \`\`\`json, sem texto antes ou depois, neste f
     "figura_resumo": "1",
     "relatorio": { "campo": "", "fundamentos": "", "problemaSolucao": "", "desenhos": "", "descricao": "", "exemplos": "" },
     "desenhos": [ { "legenda": "ilustra …", "numeros": ["01", "02"] } ],
-    "classes": [ "A01C 7/12" ],
+    "classes": [ { "codigo": "A01C 7/12", "titulo": "título curto da classe, em português" } ],
     "termos_busca": { "objeto": "termo; sinônimo", "elemento": "", "orientacao": "", "geometria": "", "problema": "", "condicao": "", "fabricacao": "" },
     "traducoes": { "termo em português": "inglês; espanhol" },
     "depositantes_busca": "empresas que costumam patentear nesta área, separadas por ;",
@@ -227,7 +228,10 @@ function aplicarRespostaIdeia(p, texto, modo = 'completar') {
     if (legendas) feito.push(legendas + ' legenda(s)');
 
     // classes: as do catálogo são marcadas; as outras vão para "outras classes"
-    const cods = listaTxt(d.classes).map(c => c.toUpperCase().replace(/\s+/g, ' ').replace(/^([A-H]\d{2}[A-Z])\s*(\d)/, '$1 $2'));
+    const pares = (Array.isArray(d.classes) ? d.classes : []).map(c => (c && typeof c === 'object' ? [txt(c.codigo), txt(c.titulo)] : [String(c).split(/\s[—–-]\s/)[0], String(c).split(/\s[—–-]\s/).slice(1).join(' - ')]))
+        .map(([c, t]) => [c.toUpperCase().replace(/\s+/g, ' ').trim().replace(/^([A-HY]\d{2}[A-Z])\s*(\d)/, '$1 $2'), t]).filter(([c]) => /^[A-HY]\d{2}[A-Z]( \d{1,4}\/\d{2,6})?$/.test(c));
+    for (const [c, t] of pares) if (t) p.classes.titulos[c] = t;
+    const cods = pares.map(([c]) => c);
     const doCat = new Set(IPC_CATALOGO.map(c => c[0]));
     const marc = cods.filter(c => doCat.has(c) && !p.classes.marcadas.includes(c));
     const ja = classesBusca(p);

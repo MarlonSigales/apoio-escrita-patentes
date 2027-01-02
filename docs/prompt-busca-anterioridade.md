@@ -29,9 +29,10 @@ Você é um analista de propriedade intelectual com experiência em **{{ÁREA T�
 {{- FIGURA 1 ilustra …}}
 
 ## 2. BASES OBRIGATÓRIAS
-1. INPI — busca de patentes (busca.inpi.gov.br/pePI)
-2. WIPO PATENTSCOPE
-3. Espacenet (EPO)
+Comece pelo Espacenet e depois consulte **todas** as outras, nesta ordem. Achar documentos no Espacenet não dispensa nenhuma base. Se uma não puder ser acessada, registre `"acessada": false` e diga o motivo.
+1. Espacenet (EPO) — worldwide.espacenet.com
+2. INPI — busca de patentes (busca.inpi.gov.br/pePI)
+3. WIPO PATENTSCOPE
 4. USPTO (Patent Public Search — PPUBS)
 5. Google Patents
 6. Literatura não patentária: Google Acadêmico, SciELO, periódicos e anais da área, repositórios institucionais (teses/TCCs), catálogos de fabricantes e vídeos de produtos.

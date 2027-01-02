@@ -41,7 +41,7 @@ function pedidoVazio() {
         contexto: { instituicao: '', ano: String(new Date().getFullYear()), inventores: '', depositante: '', divulgacoes: [] },
         ficha: { campo: '', problema: '', estadoTecnica: '', solucao: '', componentes: [], vantagens: '', aplicacoes: '', ensaios: '', concorrentes: '' },
         fontes: [],
-        classes: { marcadas: [], manuais: '' },
+        classes: { marcadas: [], manuais: '', auto: [], recusadas: [], titulos: {} },
         busca: {
             termos: { objeto: '', elemento: '', orientacao: '', geometria: '', problema: '', condicao: '', fabricacao: '' },
             traducoes: {},       // termo → "en; es" editado pelo usuário
@@ -66,6 +66,7 @@ function pedidoVazio() {
         deposito: { data: '', numero: '', protocolo: '', gru: '', exameSolicitado: false, desconto: '' },
         universidade: universidadePadrao(),
         jogo: { xpVisto: 0, medalhasVistas: [] },
+        guia: { passo: '', tipo: false },   // passo do modo guiado (js/guia.js)
         modo: 'patente',         // patente | marca | software | topografia (js/registros.js)
         registro: registrosVazios(),
         ideia: { texto: '', respostas: '', rodadas: [] }   // a ideia com as palavras do inventor e as rodadas com IA (js/ideia.js)
@@ -167,6 +168,7 @@ function normalizarPedido(p) {
     if (!Array.isArray(p.trava.partes)) p.trava.partes = [];
     if (!p.trava.copia || typeof p.trava.copia !== 'object') p.trava.copia = {};
     p.trava.ativo = !!p.trava.ativo;
+    for (const k of ['auto', 'recusadas']) if (!Array.isArray(p.classes[k])) p.classes[k] = [];
     return normalizarRegistros(p);
 }
 

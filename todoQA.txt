@@ -124,3 +124,9 @@ Atualizado em 17/12/2026 (versão 6).
 
 28 [resolvido 01/01/2027] Exemplos fictícios completos de marca (logotipo), software (código e hash) e topografia (GDS), com pessoas fictícias que
    não entram na patente nem substituem uma equipe já cadastrada. O ZIP do exemplo leva o arquivo, para testar "Conferir o arquivo guardado".
+
+29 [resolvido 01/01/2027] Modo guiado como padrão nos quatro tipos (js/guia.js): uma tarefa por tela, caixa de IA com Claude marcado, explicação dos
+   termos, quem faz cada etapa e volta às telas completas.
+30 [resolvido 01/01/2027] Classes procuradas sozinhas pelo resumo da ideia; a IA classifica em toda a IPC/CPC e o título vem junto; seção Y aceita.
+31 [resolvido 01/01/2027] Busca: Espacenet primeiro, todas as outras bases obrigatórias.
+2 [pendente] Tabela completa da IPC e da CPC dentro do app: depende do arquivo oficial (WIPO/INPI e cooperativepatentclassification.org).

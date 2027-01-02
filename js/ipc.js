@@ -146,7 +146,7 @@ function tokens(t) {
 function textosPonderados(p) {
     const f = p.ficha;
     return [
-        [p.titulo, 3], [f.solucao, 2], [f.campo, 2], [f.componentes.map(c => c.nome + ' ' + c.funcao).join(' '), 2],
+        [p.titulo, 3], [p.ideia && p.ideia.texto, 2], [p.resumo, 2], [f.solucao, 2], [f.campo, 2], [f.componentes.map(c => c.nome + ' ' + c.funcao).join(' '), 2],
         [f.problema, 1], [p.area, 1], [f.aplicacoes, 1], [f.vantagens, 0.5],
         [Object.values(p.busca.termos).join(' '), 2]
     ];
@@ -184,7 +184,8 @@ function sugerirClasses(p, max = 10) {
     return res.slice(0, max).map(r => Object.assign(r, { nota: Math.max(5, Math.round(100 * r.pts / topo)) }));
 }
 
-function tituloClasse(cod) { const e = IPC_CATALOGO.find(c => c[0] === cod); return e ? e[1] : ''; }
+/** Título do catálogo ou, fora dele, o que a IA informou no pedido aberto. */
+function tituloClasse(cod) { const e = IPC_CATALOGO.find(c => c[0] === cod); return e ? e[1] : (typeof App !== 'undefined' && App.p && App.p.classes.titulos[cod]) || ''; }
 /** Abre a classe no navegador de classificação do Espacenet (CPC, compatível com a IPC até o grupo). */
 function linkIpcpub(cod) { return 'https://worldwide.espacenet.com/patent/cpc-browser#!/CPC=' + encodeURIComponent(cod.replace(/\s+/g, '')); }
 /** Código no formato de busca: "A01C 7/12" → "A01C7/12" (Google Patents/Espacenet) ou "A01C*" (INPI, por subclasse). */

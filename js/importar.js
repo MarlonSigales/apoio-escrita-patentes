@@ -305,7 +305,7 @@ function interpretarFormBusca(ls, tabelas, est) {
     r.univ.cadastroProjeto = textoApos(ls, /^n[ºo°] de cadastro/, fim);
     r.univ.objetoProjeto = textoApos(ls, /^objeto do projeto/, fim);
     const tp = textoApos(ls, /^titulo do projeto/, fim); if (tp) r.univ.tituloProjeto = tp.charAt(0) + tp.slice(1).toLowerCase();
-    const cl = ls.find(l => /^-\s*IPC\/CPC:/i.test(l)); if (cl) r.classes = cl.replace(/^-\s*IPC\/CPC:\s*/i, '').replace(/\.$/, '').split(/\s*,\s*/).filter(c => /^[A-H]\d{2}[A-Z]/.test(c));
+    const cl = ls.find(l => /^-\s*IPC\/CPC:/i.test(l)); if (cl) r.classes = cl.replace(/^-\s*IPC\/CPC:\s*/i, '').replace(/\.$/, '').split(/\s*,\s*/).filter(c => /^[A-HY]\d{2}[A-Z]/.test(c));
     const res = ls.find(l => /foram encontradas anterioridades/i.test(semAcento(l)));
     if (res) r.univ.buscaResultado = /\[\s*x\s*\]\s*Sim/i.test(res) ? 'Sim' : /\[\s*x\s*\]\s*N[aã]o/i.test(res) ? 'Não' : '';
     r.univ.notaBusca = textoApos(ls, /^nota explicativa/, [/^zzz/]);
@@ -327,7 +327,7 @@ function interpretarFormBusca(ls, tabelas, est) {
 function interpretarRelBusca(ls, tabelas) {
     const r = { registro: [], documentos: [], classes: [], analise: {} };
     const i1 = ls.findIndex(l => /^1\. classifica/i.test(semAcento(l)));
-    if (i1 >= 0) for (const l of ls.slice(i1 + 1, i1 + 40)) { if (/^2\. registro/i.test(semAcento(l))) break; for (const x of l.split('\n')) { const m = x.match(/^([A-H]\d{2}[A-Z]\s*\d+\/\d+)/); if (m) r.classes.push(m[1].replace(/^([A-H]\d{2}[A-Z])\s*/, '$1 ')); } }
+    if (i1 >= 0) for (const l of ls.slice(i1 + 1, i1 + 40)) { if (/^2\. registro/i.test(semAcento(l))) break; for (const x of l.split('\n')) { const m = x.match(/^([A-HY]\d{2}[A-Z]\s*\d+\/\d+)/); if (m) r.classes.push(m[1].replace(/^([A-HY]\d{2}[A-Z])\s*/, '$1 ')); } }
     for (const t of tabelas) {
         const cab = semAcento((t[0] || []).join('|'));
         if (/^base\|estr/.test(cab)) for (const [base, est, consulta, n, tri, data] of t.slice(1)) { if (consulta) r.registro.push({ base: baseDoNome(base) || 'outra', estrategia: (est || '').trim(), consulta: consulta.trim(), n: String(n || '').replace(/\D/g, ''), triados: String(tri || '').replace(/\D/g, ''), data: dataDeBR(data) }); }

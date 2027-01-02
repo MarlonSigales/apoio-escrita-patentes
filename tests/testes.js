@@ -179,7 +179,7 @@ function ok(cond, nome) { RES.push([!!cond, nome]); }
           resumo: 'Dispositivo portátil de monitoramento de pressão para circuitos pneumáticos de máquinas agrícolas, compreendendo um corpo (01), um sensor de pressão (02) e uma unidade de processamento (03) que transmite a leitura sem fio. FIGURA 1.',
           figura_resumo: '1', relatorio: { campo: '[0001] A presente invenção se refere a dispositivos de medição de pressão.', descricao: 'Em uma concretização…' },
           desenhos: [{ legenda: 'A FIGURA 1 ilustra uma vista em perspectiva do dispositivo', numeros: ['01'] }, { legenda: 'ilustra o diagrama de blocos' }],
-          classes: ['G01L 19/08', 'g01l19/00', 'Z99Z 1/00'], termos_busca: { objeto: 'manômetro; medidor de pressão', problema: 'mobilidade' },
+          classes: ['G01L 19/08', 'g01l19/00', 'H99Z 1/00'], termos_busca: { objeto: 'manômetro; medidor de pressão', problema: 'mobilidade' },
           traducoes: { 'manômetro': 'pressure gauge; manómetro' }, depositantes_busca: 'WIKA',
           universidade: { contexto: 'Máquinas agrícolas usam circuitos pneumáticos', consiste: 'novo produto', areaPredominante: 'ELETRÔNICA', areasAbrangidas: ['Eng. Agrícola', 'inexistente'] } },
         estrategia: 'núcleo: portátil + sem fio', segredos_mantidos: ['valor de calibração do sensor'], mudancas: ['primeira versão'],
@@ -192,7 +192,7 @@ function ok(cond, nome) { RES.push([!!cond, nome]); }
       ok(q.reivindicacoes.length === 3 && q.reivindicacoes[0].texto === 'compreender um corpo (01) e um sensor de pressão (02)' && q.reivindicacoes[1].dep === 1 && q.reivindicacoes[2].dep === null, 'reivindicações sem preâmbulo repetido e com dependência válida');
       ok(q.relatorio.campo === 'A presente invenção se refere a dispositivos de medição de pressão.', 'relatório sem a numeração de parágrafo da IA');
       ok(q.desenhos.length === 2 && q.desenhos[0].legenda === 'ilustra uma vista em perspectiva do dispositivo', 'figuras criadas com legenda');
-      ok(q.classes.marcadas.includes('G01L 19/08') && /Z99Z 1\/00/.test(q.classes.manuais), 'classes do catálogo marcadas e as outras em "outras classes"');
+      ok(q.classes.marcadas.includes('G01L 19/08') && /H99Z 1\/00/.test(q.classes.manuais), 'classes do catálogo marcadas e as outras em "outras classes"');
       ok(q.busca.termos.objeto.includes('manômetro') && q.busca.traducoes['manometro'] && q.busca.depositantes === 'WIKA', 'termos, traduções e depositantes da busca');
       ok(q.universidade.contexto && q.universidade.consiste === 'NOVO PRODUTO' && q.universidade.areaPredominante === 'ELETRÔNICA' && q.universidade.areasAbrangidas.join() === 'Eng. Agrícola', 'formulários da universidade');
       ok(q.universidade.inventores[0].cpf === '123.456.789-00', 'inventores intocados');
@@ -301,6 +301,19 @@ function ok(cond, nome) { RES.push([!!cond, nome]); }
       q.modo = 'patente'; ajustarPessoasExemplo(q); ok(!q.universidade.inventores.length, 'pessoas fictícias saem ao voltar para a patente');
       q.modo = 'software'; ajustarPessoasExemplo(q); ok(q.universidade.inventores.length === 2, 'e voltam ao reabrir o exemplo');
       q.universidade.inventores = [Object.assign(inventorVazio(), { nome: 'Equipe Real' })]; await carregarExemploRegistro(q, 'topografia'); ok(q.universidade.inventores.map(i => i.nome).join() === 'Equipe Real', 'equipe já cadastrada não é trocada pelo exemplo'); }
+    // Espacenet primeiro, sem dispensar as outras bases
+    { const q = exemploPressao(), md = gerarMD(q), bs = gerarBuscas(q).map(b => b.base), pos = n => md.indexOf(n, md.indexOf('## 2. BASES'));
+      ok(bs[0] === 'espacenet' && ['inpi', 'google', 'patentscope', 'uspto', 'scholar'].every(b => bs.includes(b)) && bs.lastIndexOf('espacenet') < bs.indexOf('inpi'), 'buscas: Espacenet primeiro e as demais presentes');
+      ok(pos('1. Espacenet') > 0 && pos('2. INPI') > pos('1. Espacenet') && /consulte \*\*todas\*\* as outras/.test(md), 'prompt: Espacenet primeiro e todas obrigatórias'); }
+    // classes pela ideia e modo guiado
+    { const q = normalizarPedido(pedidoVazio()); q.ideia.texto = 'É um aparelho que vai no trator e mede a pressão do ar nas mangueiras pneumáticas da semeadora, com sensor de pressão sem fio que avisa o operador quando cai.';
+      marcarClassesPelaIdeia(q); ok(q.classes.marcadas.length >= 1 && q.classes.marcadas.some(c => /^(G01L|A01C|F15B)/.test(c)), 'classes marcadas só com a ideia: ' + q.classes.marcadas.join(', '));
+      const um = q.classes.marcadas[0]; q.classes.marcadas = ['Z'].concat(q.classes.marcadas.filter(c => c !== um)); q.classes.auto = q.classes.auto.filter(c => c !== um); q.classes.recusadas = [um]; marcarClassesPelaIdeia(q);
+      ok(!q.classes.marcadas.includes(um) && q.classes.marcadas.includes('Z'), 'classe desmarcada não volta e a marcada à mão fica');
+      q.ideia.texto = 'curta'; marcarClassesPelaIdeia(q); const v = normalizarPedido(pedidoVazio()); marcarClassesPelaIdeia(v); ok(!v.classes.marcadas.length, 'sem ideia, nenhuma classe');
+      aplicarRespostaIdeia(v, JSON.stringify({ formato: FORMATO_IDEIA, pedido: { titulo: 'X', classes: [{ codigo: 'h02k 7/18', titulo: 'Geradores acoplados' }, 'Y02E 10/72 — Energia eólica', 'não é código'] } }));
+      ok(classesBusca(v).includes('H02K 7/18') && classesBusca(v).includes('Y02E 10/72') && classesBusca(v).length === 2 && v.classes.titulos['Y02E 10/72'] === 'Energia eólica', 'classes da IA fora do catálogo entram com título; texto inválido não');
+      for (const m of Object.keys(ORDEM_GUIA)) { const g = normalizarPedido(pedidoVazio()); g.modo = m; ok(passoAtual(g) === 'tipo' && passosGuia(g).every(k => PASSOS[k]), 'guia começa pelo tipo: ' + m); } }
     for (const d of DOCUMENTOS) {
         const b = await gerarDocumento(p, d.id);
         const z = await JSZip.loadAsync(b);

@@ -8,6 +8,12 @@ universidade (processo sigiloso no SEI e escritório de propriedade intelectual)
 local, com `python3 -m http.server`.
 
 
+## Modo guiado
+
+O app abre no **passo a passo**: uma tarefa por tela, com quem faz cada coisa (você, orientador ou NIT), escolha da IA (Claude já marcado) e
+termos técnicos explicados ao toque. "Ver todas as telas" abre o app completo. As classes IPC/CPC são procuradas pelo resumo da ideia num catálogo
+resumido; a IA completa com códigos de toda a IPC e a CPC. A busca começa pelo Espacenet e passa por todas as outras bases.
+
 ## Patente, marca, programa de computador e topografia
 
 No início, escolha o que proteger. A patente segue as etapas de sempre. Os outros três têm um caminho curto: contar a ideia, conferir os dados,

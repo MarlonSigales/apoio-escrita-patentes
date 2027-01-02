@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   VersaoNova.iniciar({
-    id: "patentes", padrao: true, chave: ".link-central", chaveAntes: true, raiz: "#app", depoisDe: ".page-titulo", tela: () => (location.hash.replace(/^#\/?/, "").split(/[/?]/)[0] || "inicio"),
+    id: "patentes", padrao: true, chave: ".link-central", chaveAntes: true, raiz: "#app", depoisDe: ".page-titulo", tela: () => (document.body.dataset.guiado === "1" && /^#?\/?(inicio)?$/.test(location.hash) ? "guiado" : location.hash.replace(/^#\/?/, "").split(/[/?]/)[0] || "inicio"),
     fixo: ["#xp-topo"],
     menu: { nav: "#sidebar-nav", links: ".sidebar-link", grupo: ".sidebar-grupo", opcionais: [/fontes/, /deposito/, /acompanhe/] },
     telas: {
