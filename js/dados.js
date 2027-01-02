@@ -41,7 +41,7 @@ function pedidoVazio() {
         contexto: { instituicao: '', ano: String(new Date().getFullYear()), inventores: '', depositante: '', divulgacoes: [] },
         ficha: { campo: '', problema: '', estadoTecnica: '', solucao: '', componentes: [], vantagens: '', aplicacoes: '', ensaios: '', concorrentes: '' },
         fontes: [],
-        classes: { marcadas: [], manuais: '', auto: [], recusadas: [], titulos: {} },
+        classes: { marcadas: [], manuais: '', auto: [], recusadas: [], titulos: {}, invalidas: [] },
         busca: {
             termos: { objeto: '', elemento: '', orientacao: '', geometria: '', problema: '', condicao: '', fabricacao: '' },
             traducoes: {},       // termo → "en; es" editado pelo usuário

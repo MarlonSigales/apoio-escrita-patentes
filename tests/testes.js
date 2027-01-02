@@ -314,6 +314,14 @@ function ok(cond, nome) { RES.push([!!cond, nome]); }
       aplicarRespostaIdeia(v, JSON.stringify({ formato: FORMATO_IDEIA, pedido: { titulo: 'X', classes: [{ codigo: 'h02k 7/18', titulo: 'Geradores acoplados' }, 'Y02E 10/72 — Energia eólica', 'não é código'] } }));
       ok(classesBusca(v).includes('H02K 7/18') && classesBusca(v).includes('Y02E 10/72') && classesBusca(v).length === 2 && v.classes.titulos['Y02E 10/72'] === 'Energia eólica', 'classes da IA fora do catálogo entram com título; texto inválido não');
       for (const m of Object.keys(ORDEM_GUIA)) { const g = normalizarPedido(pedidoVazio()); g.modo = m; ok(passoAtual(g) === 'tipo' && passosGuia(g).every(k => PASSOS[k]), 'guia começa pelo tipo: ' + m); } }
+    // tabela completa da IPC e da CPC
+    { await Classes.carregar(); ok(Classes.cod.length === 80352 && Classes.titulo('A01C 7/04').startsWith('Semeadoras para grãos isolados'), 'IPC completa carrega (' + Classes.cod.length + ')');
+      const pr = (t, r) => ok(Classes.buscar([[t, 1]], 3).some(x => r.test(x.codigo)), 'acha pela ideia: ' + t);
+      pr('escova de dentes com cabo dobrável para levar na viagem', /^A46B/); pr('gerador de energia com o vento para colocar em cima do prédio', /^F03D/); pr('filtro para tratar esgoto usando plantas e bactérias', /^C02F/); pr('máquina para colher oliva vibrando os galhos', /^A01D 46/); pr('mesa que sobe e desce para trabalhar em pé', /^A47B/);
+      const c = await Classes.procurar('A01C 7/04'); ok(c[0].codigo === 'A01C 7/04' && c.some(x => x.cpc && x.codigo === 'A01C 7/046'), 'procura por código traz IPC e CPC');
+      const r = await Classes.inexistentes(['A01C 7/04', 'A01C 7/046', 'Y02E 10/72', 'H99Z 1/00', 'A01C 7/999']); ok(r.join() === 'H99Z 1/00,A01C 7/999', 'acusa só os códigos que não existem: ' + r.join());
+      const q = normalizarPedido(pedidoVazio()); q.ideia.texto = 'É um aparelho que vai no trator e mede a pressão do ar nas mangueiras pneumáticas da semeadora, com sensor de pressão sem fio que avisa o operador quando cai.'; marcarClassesPelaIdeia(q); ok(q.classes.marcadas.some(x => /^G01L/.test(x)), 'com a tabela completa, a ideia marca ' + q.classes.marcadas.join(', '));
+      ok((await Classes.refinarCPC(['A01C'], ['seed', 'vacuum'])).every(x => x.cpc), 'refina na CPC pelos termos em inglês'); }
     for (const d of DOCUMENTOS) {
         const b = await gerarDocumento(p, d.id);
         const z = await JSZip.loadAsync(b);

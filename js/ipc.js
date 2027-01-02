@@ -156,7 +156,7 @@ function textosPonderados(p) {
  * Sugere classes por aproximação. Cada palavra-chave do catálogo (ou expressão com _) que aparece no texto da invenção
  * soma pontos conforme o peso do campo. Devolve [{ codigo, titulo, nota (0–100), motivos: [palavras] }].
  */
-function sugerirClasses(p, max = 10) {
+function sugerirCatalogo(p, max = 10) {
     const mapa = new Map();     // radical → peso acumulado
     const texto = textosPonderados(p).map(([t]) => tokens(t || '').join(' ')).join(' | ');   // sem palavras vazias: "sensor de pressão" casa com sensor_pressao
     for (const [t, peso] of textosPonderados(p)) {
@@ -184,8 +184,23 @@ function sugerirClasses(p, max = 10) {
     return res.slice(0, max).map(r => Object.assign(r, { nota: Math.max(5, Math.round(100 * r.pts / topo)) }));
 }
 
+/** Sugestões para o pedido: toda a IPC quando a tabela completa já carregou; antes disso (ou sem internet), o catálogo resumido. */
+function sugerirClasses(p, max = 10) {
+    const cat = sugerirCatalogo(p, max);
+    if (typeof Classes === 'undefined' || !Classes.pronto) return cat;
+    const reforco = new Map();   // o catálogo, feito à mão para agro e eletrônica, ajuda a desempatar
+    for (const s of cat.slice(0, 5)) if (s.motivos.length > 1) { const k = s.codigo.slice(0, 4); reforco.set(k, Math.max(reforco.get(k) || 0, 0.5 * s.nota / 100)); reforco.set(s.codigo, 0.6 * s.nota / 100); }
+    const r = Classes.buscar(textosPonderados(p).map(([t, v]) => [t, v / 3]), max, reforco);
+    // mesma subclasse: o grupo escolhido à mão no catálogo vem antes do achado só pelas palavras
+    for (const s of cat.slice(0, 5)) {
+        if (s.motivos.length < 2 || s.nota < 50 || r.some(x => x.codigo === s.codigo)) continue;
+        const i = r.findIndex(x => x.codigo.slice(0, 4) === s.codigo.slice(0, 4)); if (i >= 0) r[i] = Object.assign({}, s, { pts: r[i].pts, nota: r[i].nota });
+    }
+    return r.length ? r : cat;
+}
+
 /** Título do catálogo ou, fora dele, o que a IA informou no pedido aberto. */
-function tituloClasse(cod) { const e = IPC_CATALOGO.find(c => c[0] === cod); return e ? e[1] : (typeof App !== 'undefined' && App.p && App.p.classes.titulos[cod]) || ''; }
+function tituloClasse(cod) { const e = IPC_CATALOGO.find(c => c[0] === cod); const o = typeof Classes !== 'undefined' && Classes.caminho(cod).slice(-2).join(' › '); return e ? e[1] : o || (typeof App !== 'undefined' && App.p && App.p.classes.titulos[cod]) || ''; }
 /** Abre a classe no navegador de classificação do Espacenet (CPC, compatível com a IPC até o grupo). */
 function linkIpcpub(cod) { return 'https://worldwide.espacenet.com/patent/cpc-browser#!/CPC=' + encodeURIComponent(cod.replace(/\s+/g, '')); }
 /** Código no formato de busca: "A01C 7/12" → "A01C7/12" (Google Patents/Espacenet) ou "A01C*" (INPI, por subclasse). */

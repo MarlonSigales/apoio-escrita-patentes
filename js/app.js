@@ -222,7 +222,8 @@ document.addEventListener('change', e => {
         mudou();
     } else if (el.dataset.acao === 'marcar-classe') {
         const m = App.p.classes.marcadas, c = el.dataset.cod;
-        if (el.checked && !m.includes(c)) m.push(c); else if (!el.checked) m.splice(m.indexOf(c), 1);
+        if (el.checked && !m.includes(c)) m.push(c); else if (!el.checked && m.includes(c)) m.splice(m.indexOf(c), 1);
+        if (el.checked && el.dataset.tit) App.p.classes.titulos[c] = el.dataset.tit;
         const k = App.p.classes; k.auto = k.auto.filter(x => x !== c); k.recusadas = k.recusadas.filter(x => x !== c); if (!el.checked) k.recusadas.push(c);
         mudou();
     } else if (el.dataset.acao === 'busca-feita') {

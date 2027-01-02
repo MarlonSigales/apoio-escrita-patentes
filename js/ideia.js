@@ -233,6 +233,7 @@ function aplicarRespostaIdeia(p, texto, modo = 'completar') {
     for (const [c, t] of pares) if (t) p.classes.titulos[c] = t;
     const cods = pares.map(([c]) => c);
     const doCat = new Set(IPC_CATALOGO.map(c => c[0]));
+    if (typeof Classes !== 'undefined') for (const c of cods) if (Classes.pos.has(c)) doCat.add(c);
     const marc = cods.filter(c => doCat.has(c) && !p.classes.marcadas.includes(c));
     const ja = classesBusca(p);
     const outras = cods.filter(c => !doCat.has(c) && !ja.includes(c));

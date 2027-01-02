@@ -139,6 +139,7 @@ function verificar(p) {
     for (const [k, rot] of [['campo', 'Campo da invenção'], ['fundamentos', 'Fundamentos (estado da técnica)'], ['descricao', 'Descrição da invenção']]) if (!r[k].trim()) add('erro', 'relatorio', `Relatório: falta "${rot}".`);
     if (p.desenhos.length && !r.desenhos.trim()) add('erro', 'relatorio', 'Relatório: falta a "Breve descrição dos desenhos".');
     p.desenhos.forEach((d, i) => { if (r.desenhos && !new RegExp('FIGURA\\s*' + (i + 1) + '\\b', 'i').test(r.desenhos)) add('aviso', 'relatorio', `A FIGURA ${i + 1} não é citada na breve descrição dos desenhos.`); });
+    for (const c of p.classes.invalidas || []) if (classesBusca(p).includes(c)) add('aviso', 'classificacao', `A classe ${c} não existe na IPC 2026.01 nem na CPC 2027.01: confira o código.`);
     const textoRel = Object.values(r).join(' ');
     for (const n of nums) if (!numerosNoTexto(textoRel).includes(n)) add('aviso', 'relatorio', `O componente (${n}) não aparece no relatório descritivo.`);
     for (const n of numerosNoTexto(textoRel)) if (nums.size && !nums.has(n)) add('aviso', 'relatorio', `O número (${n}) aparece no relatório mas não está na lista de componentes.`);

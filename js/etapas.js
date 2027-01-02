@@ -179,7 +179,7 @@ PAGINAS.fontes = {
 PAGINAS.classificacao = {
     render(p) {
         const sug = sugerirClasses(p, 12);
-        return `${cabecalho('classificacao', 'A classificação (IPC/CPC) agrupa as patentes por assunto e deixa a busca muito mais precisa. As classes abaixo foram <b>marcadas por aproximação</b>, comparando as palavras da sua ficha com o catálogo. Confira cada uma antes de usar.')}
+        return `${cabecalho('classificacao', 'A classificação (IPC/CPC) agrupa as patentes por assunto e deixa a busca muito mais precisa. As classes abaixo foram <b>marcadas por aproximação</b>, comparando as palavras da sua ideia e da sua ficha com a tabela oficial. Confira cada uma antes de usar.')}
         <div class="card"><h2>🧭 Sugestões por aproximação</h2>
         ${sug.length ? `<div class="lista-classes">${sug.map(s => `<label class="classe ${p.classes.marcadas.includes(s.codigo) ? 'marcada' : ''}"><input type="checkbox" data-acao="marcar-classe" data-cod="${escAttr(s.codigo)}" ${p.classes.marcadas.includes(s.codigo) ? 'checked' : ''}>
             <span class="classe-cod">${esc(s.codigo)}</span><span class="classe-tit">${esc(s.titulo)}<small>semelhança pelas palavras: ${s.motivos.map(esc).join(', ')}</small></span>

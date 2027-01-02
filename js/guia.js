@@ -15,15 +15,29 @@ function guiado() { try { return localStorage.getItem(CHAVE_GUIADO) !== '0'; } c
 /** Procura e marca as classes a partir da ideia e do resumo. Troca só o que marcou antes sozinha; respeita o que a pessoa marcou ou desmarcou. */
 function marcarClassesPelaIdeia(p) {
     if (ehRegistro(p) || palavras(p.ideia.texto) + palavras(p.resumo) < 10) return [];
-    const c = p.classes, sug = sugerirClasses(p, 4).filter(s => s.nota >= 40 && s.pts >= 4 && !c.recusadas.includes(s.codigo)).slice(0, 3);
+    const c = p.classes, sug = sugerirClasses(p, 6).filter(s => !Classes.pronto || s.nota >= 65).filter(s => s.nota >= 40 && s.pts >= 4 && !c.recusadas.includes(s.codigo)).slice(0, 3);   // com a tabela completa, só as que ficam perto da primeira
     c.marcadas = c.marcadas.filter(x => !c.auto.includes(x));
     c.auto = sug.map(s => s.codigo).filter(x => !c.marcadas.includes(x));
     c.marcadas.push(...c.auto);
     return sug;
 }
+/** Confere com as tabelas oficiais os códigos do pedido (da IA ou digitados) e guarda o título dos que só existem na CPC. */
+async function conferirClasses(p) {
+    if (ehRegistro(p)) return;
+    const cs = classesBusca(p); if (!cs.length) return;
+    const ruins = await Classes.inexistentes(cs), antes = JSON.stringify([p.classes.invalidas, p.classes.titulos]);
+    p.classes.invalidas = ruins;
+    for (const c of cs) if (!ruins.includes(c) && !tituloClasse(c) && !p.classes.titulos[c]) { const x = ((await Classes.cpc(c.slice(0, 4))) || []).find(y => y.c === c); if (x) p.classes.titulos[c] = x.t.replace(/[{}]/g, '') + ' (CPC)'; }
+    if (p === App.p && JSON.stringify([ruins, p.classes.titulos]) !== antes) { salvar(); if (['classificacao', 'revisao'].includes(App.pagina)) renderPagina(true); }
+}
+/** Carrega a tabela completa e refaz as sugestões quando ela chega. */
+function classesCompletas(aoChegar) {
+    if (Classes.pronto) return aoChegar && aoChegar();
+    Classes.carregar().then(() => { marcarClassesPelaIdeia(App.p); salvar(); if (aoChegar) aoChegar(); }).catch(() => { /* sem internet: segue com o catálogo resumido */ });
+}
 function htmlClassesIdeia(p) {
     const cs = classesBusca(p);
-    return cs.length ? `<p class="nota"><b>Assuntos encontrados (classes IPC/CPC):</b></p><ul class="guia-classes">${cs.map(c => `<li><b>${esc(c)}</b> ${esc(tituloClasse(c))}</li>`).join('')}</ul><p class="nota">O app procurou pelas palavras da sua ideia. A IA revisa e completa no próximo passo.</p>`
+    return cs.length ? `<p class="nota"><b>Assuntos encontrados (classes IPC/CPC):</b></p><ul class="guia-classes">${cs.map(c => `<li><b>${esc(c)}</b> ${esc(tituloClasse(c))}</li>`).join('')}</ul><p class="nota">${Classes.pronto ? 'O app procurou nas 80 mil classes da IPC pelas palavras da sua ideia.' : 'Procurando na tabela completa…'} A IA revisa e completa no próximo passo.</p>`
         : '<p class="nota">Ao escrever, o app procura sozinho as classes IPC/CPC da sua ideia.</p>';
 }
 
@@ -119,6 +133,7 @@ function irPasso(k) {
         if (['equipe', 'entregar'].includes(k)) sincronizarInventores(p, 'ficha');
         if (!['tipo', 'ideia', 'ia'].includes(k) && temBase(p)) autoPreencher(p);
     }
+    if (!ehRegistro(p) && !['tipo', 'ideia'].includes(k)) conferirClasses(p);
     salvar(); atualizarPlacar(false);
     if (App.pagina !== 'inicio') location.hash = '#/inicio'; else renderPagina();
 }
@@ -179,6 +194,31 @@ function explicarTermos(raiz) {
 }
 
 // ------------------------------------------------------------ ações
+/** Tela de classificação: tabela completa, caixa de procura e refinamento na CPC. */
+const linhaClasse = (p, s) => `<label class="classe ${classesBusca(p).includes(s.codigo) ? 'marcada' : ''}"><input type="checkbox" data-acao="marcar-classe" data-cod="${escAttr(s.codigo)}" data-tit="${escAttr(s.cpc ? s.titulo + ' (CPC)' : '')}" ${p.classes.marcadas.includes(s.codigo) ? 'checked' : ''}><span class="classe-cod">${esc(s.codigo)}</span><span class="classe-tit">${esc(s.titulo)}${s.cpc ? ' <small>CPC, em inglês</small>' : ''}</span><a href="${escAttr(linkIpcpub(s.codigo))}" target="_blank" rel="noopener">conferir ↗</a></label>`;
+let buscaClasse = '';
+async function procurarClasse() {
+    const d = $('#classe-achadas'), t = buscaClasse.trim(); if (!d) return;
+    if (t.length < 3) { d.innerHTML = ''; return; }
+    if (!Classes.pronto) d.innerHTML = '<p class="nota">Carregando a tabela completa…</p>';
+    try { const r = await Classes.procurar(t); if (t === buscaClasse.trim() && $('#classe-achadas')) $('#classe-achadas').innerHTML = r.length ? `<div class="lista-classes">${r.map(s => linhaClasse(App.p, s)).join('')}</div>` : '<p class="nota">Nada encontrado. Tente outra palavra ou um código, como A01C 7/04.</p>'; }
+    catch (e) { d.innerHTML = '<p class="nota">Sem conexão para carregar a tabela completa.</p>'; }
+}
+{
+    const base = PAGINAS.classificacao.render;
+    PAGINAS.classificacao.render = p => { const h = base(p), i = h.lastIndexOf('<div class="card"><h2>Classes marcadas</h2>');
+        return h.slice(0, i) + `<div class="card"><h2>Procurar em toda a IPC e a CPC</h2><label>Palavras ou código<input type="search" id="classe-q" value="${escAttr(buscaClasse)}" placeholder="Ex.: secagem de grãos, ou A01C 7/04"></label><div id="classe-achadas"></div><div id="classe-cpc"></div><p class="nota">IPC 2026.01 em português (INPI/OMPI, CC BY 4.0) e CPC 2027.01 em inglês (EPO/USPTO). Para ver os subgrupos da CPC, digite a subclasse e o grupo, como A01C 7.</p></div>` + h.slice(i); };
+    PAGINAS.classificacao.depois = p => {
+        if (!Classes.pronto) classesCompletas(() => { if (App.pagina === 'classificacao') renderPagina(true); });
+        else {
+            const subs = [...new Set(sugerirClasses(p, 5).map(s => s.codigo.slice(0, 4)))].slice(0, 3), en = Object.values(p.busca.termos).flatMap(listaTermos).flatMap(t => traduzir(p, t).en);
+            Classes.refinarCPC(subs, en).then(r => { const d = $('#classe-cpc'); if (d && r.length) d.innerHTML = `<h3>Mais específicas na CPC, pelos seus termos</h3><div class="lista-classes">${r.map(s => linhaClasse(App.p, s)).join('')}</div>`; });
+        }
+        procurarClasse(); conferirClasses(p);
+    };
+}
+document.addEventListener('input', e => { if (e.target.id === 'classe-q') { buscaClasse = e.target.value; clearTimeout(procurarClasse.t); procurarClasse.t = setTimeout(procurarClasse, 350); } });
+
 const ACOES_GUIA = {
     'guia-ir'(el) { irPasso(el.dataset.p); document.body.classList.remove('sidebar-aberta'); },
     'guia-tipo'(el) { const p = App.p; p.modo = el.dataset.v; p.guia.tipo = true; ajustarPessoasExemplo(p); App.placar = null; irPasso('ideia'); },
@@ -219,5 +259,5 @@ document.addEventListener('input', e => {
     if (c === 'ideia.texto' || /^registro\.\w+\.ideia$/.test(c)) {
         setTimeout(() => { const b = $('#guia-prox'); if (!b) return; const ok = PASSOS.ideia.ok(App.p); b.textContent = ok ? 'Continuar' : 'Pular por enquanto'; b.className = 'btn ' + (ok ? 'btn-primary' : 'btn-secondary'); }, 0);
     }
-    if (c === 'ideia.texto' || c === 'resumo') { clearTimeout(tempoClasses); tempoClasses = setTimeout(() => { marcarClassesPelaIdeia(App.p); salvar(); const d = $('#classes-ideia'); if (d) d.innerHTML = htmlClassesIdeia(App.p); }, 500); }
+    if (c === 'ideia.texto' || c === 'resumo') { clearTimeout(tempoClasses); tempoClasses = setTimeout(() => { const mostra = () => { marcarClassesPelaIdeia(App.p); salvar(); const d = $('#classes-ideia'); if (d) d.innerHTML = htmlClassesIdeia(App.p); }; mostra(); if (palavras(App.p.ideia.texto) + palavras(App.p.resumo) >= 10) classesCompletas(mostra); }, 500); }
 });

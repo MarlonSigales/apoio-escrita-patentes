@@ -129,4 +129,6 @@ Atualizado em 17/12/2026 (versão 6).
    termos, quem faz cada etapa e volta às telas completas.
 30 [resolvido 01/01/2027] Classes procuradas sozinhas pelo resumo da ideia; a IA classifica em toda a IPC/CPC e o título vem junto; seção Y aceita.
 31 [resolvido 01/01/2027] Busca: Espacenet primeiro, todas as outras bases obrigatórias.
-2 [pendente] Tabela completa da IPC e da CPC dentro do app: depende do arquivo oficial (WIPO/INPI e cooperativepatentclassification.org).
+32 [resolvido 01/01/2027] IPC 2026.01 completa em português (80.352) e CPC 2027.01 completa em inglês (253.946 grupos) dentro do app (dados/, js/classes.js):
+   busca automática pela ideia, caixa de procura por palavra ou código, códigos da IA conferidos com as tabelas.
+   Avaliação com ideias em linguagem comum não usadas no ajuste: área certa em 1º em 16 de 24, entre as 3 primeiras em 17 de 24.

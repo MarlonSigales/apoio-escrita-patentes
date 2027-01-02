@@ -11,8 +11,8 @@ local, com `python3 -m http.server`.
 ## Modo guiado
 
 O app abre no **passo a passo**: uma tarefa por tela, com quem faz cada coisa (você, orientador ou NIT), escolha da IA (Claude já marcado) e
-termos técnicos explicados ao toque. "Ver todas as telas" abre o app completo. As classes IPC/CPC são procuradas pelo resumo da ideia num catálogo
-resumido; a IA completa com códigos de toda a IPC e a CPC. A busca começa pelo Espacenet e passa por todas as outras bases.
+termos técnicos explicados ao toque. "Ver todas as telas" abre o app completo. As classes são procuradas pelo resumo da ideia em
+toda a IPC (em português), com a CPC completa para os subgrupos; a IA revisa, e os códigos dela são conferidos com as tabelas (ver dados/FONTES.md). A busca começa pelo Espacenet e passa por todas as outras bases.
 
 ## Patente, marca, programa de computador e topografia
 

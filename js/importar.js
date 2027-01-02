@@ -360,6 +360,7 @@ function juntarRegistro(p, regs) {
 }
 function juntarClasses(p, cods) {
     const doCat = new Set(IPC_CATALOGO.map(c => c[0])), ja = classesBusca(p); let n = 0;
+    if (typeof Classes !== 'undefined') for (const c of cods) if (Classes.pos.has(c)) doCat.add(c);
     for (const c of cods) { if (ja.includes(c)) continue; if (doCat.has(c)) p.classes.marcadas.push(c); else p.classes.manuais = [p.classes.manuais.trim(), c].filter(Boolean).join('; '); n++; }
     return n;
 }
