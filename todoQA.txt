@@ -121,3 +121,6 @@ Atualizado em 17/12/2026 (versão 6).
 === QA (01/01/2027, versão 7)
 - tests/testes.html: 159 de 159 (41 novos). Playwright 360 e 1280 px: 3 registros sem erro e sem estouro, ZIPs baixados, hash igual ao do ZIP,
   dados mantidos ao recarregar; etapas da patente abrem como antes.
+
+28 [resolvido 01/01/2027] Exemplos fictícios completos de marca (logotipo), software (código e hash) e topografia (GDS), com pessoas fictícias que
+   não entram na patente nem substituem uma equipe já cadastrada. O ZIP do exemplo leva o arquivo, para testar "Conferir o arquivo guardado".

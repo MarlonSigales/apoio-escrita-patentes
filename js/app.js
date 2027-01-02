@@ -347,7 +347,8 @@ const ACOES = {
         if (ehRegistro(App.p)) {
             const r = regAtual(App.p);
             if ((r.ideia || r.dados.titulo) && !confirm('Trocar os dados deste registro pelo exemplo fictício?')) return;
-            exemploRegistro(App.p, App.p.modo); App.placar = null; mudou();
+            try { await carregarExemploRegistro(App.p, App.p.modo); } catch (e) { return avisar('Não consegui carregar o exemplo: ' + e.message, 'erro', 6000); }
+            App.placar = null; mudou();
             return avisar('Exemplo fictício carregado.');
         }
         if (temConteudo() && !confirm('Trocar o pedido atual pelo exemplo? (baixe o ZIP antes se quiser guardar)')) return;

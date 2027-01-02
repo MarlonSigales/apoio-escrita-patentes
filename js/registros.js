@@ -571,8 +571,10 @@ async function zipRegistro(p) {
     const z = new JSZip(), d = regAtual(p).dados;
     for (const x of DOCS_REG[p.modo]) z.file(nomeArquivoDoc(p, x), await docRegistro(p, x.id));
     if (p.modo === 'marca' && d.imagem) { const b = await Imagens.ler(d.imagem); if (b) z.file('marca.jpg', b); }
+    const ex = regAtual(p).exemplo && ARQ_EXEMPLO[p.modo];
+    if (ex && d.arquivo === ex.nome) z.file(ex.nome, ex.bytes());
     z.file(nomePeloTitulo(p, 'json'), await exportarPedidoJSON(p));
-    z.file('LEIA-ME.txt', `${TIPOS_PI[p.modo].nome}: ${nomeDoPedido(p)}\nGerado em ${dataBR(hojeISO())}.\n\nComo depositar:\n${PASSOS_REG[p.modo].map((x, i) => `${i + 1}. ${x}`).join('\n')}\n\nO JSON reabre o pedido neste app. Os arquivos têm dados pessoais: não publique.\n`);
+    z.file('LEIA-ME.txt', `${regAtual(p).exemplo ? 'EXEMPLO FICTÍCIO: não deposite.\n' : ''}${TIPOS_PI[p.modo].nome}: ${nomeDoPedido(p)}\nGerado em ${dataBR(hojeISO())}.\n\nComo depositar:\n${PASSOS_REG[p.modo].map((x, i) => `${i + 1}. ${x}`).join('\n')}\n\nO JSON reabre o pedido neste app. Os arquivos têm dados pessoais: não publique.\n`);
     return z.generateAsync({ type: 'blob' });
 }
 
@@ -580,12 +582,77 @@ async function zipRegistro(p) {
 function exemploRegistro(p, tipo) {
     const r = registroVazio(tipo), d = r.dados, l = o => Object.assign({ id: uid() }, o);
     if (tipo === 'marca') { r.ideia = 'Exemplo fictício: quero proteger o nome Regavelo, que inventamos para um aplicativo que ajuda o pequeno produtor a decidir quando irrigar. Quem usa são agricultores e técnicos de extensão.';
-        Object.assign(d, { titulo: 'Regavelo', finalidade: 'Aplicativo que indica quando e quanto irrigar e o serviço de suporte a esse aplicativo.', atividade: 'Desenvolvimento de software e extensão rural em irrigação.', origem: 'Palavra inventada a partir de "rega".', variacoes: 'Regavelo; Regaveloo; Regavel; Rega Velo; Regabelo', distintividade: 'Termo de fantasia: lembra "rega", mas não descreve o produto.', classes: [l({ classe: '9', especificacao: 'Aplicativos para celular, baixáveis', forma: 'Livre preenchimento' }), l({ classe: '42', especificacao: 'Desenvolvimento de software', forma: 'Livre preenchimento' })] }); }
+        Object.assign(d, { titulo: 'Regavelo', apresentacao: 'Mista', descricaoImagem: 'Gota azul com duas linhas onduladas brancas no interior, sobre a palavra Regavelo em letras escuras.', viena: '1.15.15; 27.5.1', buscaFeita: 'Sim', colidencias: [l({ processo: '000000000', marca: 'Regavale (fictícia)', classe: '11', titular: 'Empresa Fictícia Ltda.', situacao: 'Registro em vigor (fictício)', semelhanca: 'Começo igual, mas identifica bombas de irrigação, e não aplicativo. Risco baixo a médio.' })], finalidade: 'Aplicativo que indica quando e quanto irrigar e o serviço de suporte a esse aplicativo.', traducao: 'Não se aplica', atividade: 'Desenvolvimento de software e extensão rural em irrigação.', origem: 'Palavra inventada a partir de "rega".', variacoes: 'Regavelo; Regaveloo; Regavel; Rega Velo; Regabelo', distintividade: 'Termo de fantasia: lembra "rega", mas não descreve o produto.', classes: [l({ classe: '9', especificacao: 'Aplicativos para celular, baixáveis', forma: 'Livre preenchimento' }), l({ classe: '42', especificacao: 'Desenvolvimento de software', forma: 'Livre preenchimento' })] }); }
     if (tipo === 'software') { r.ideia = 'Exemplo fictício: programa que roda no navegador e calcula a lâmina de irrigação a partir de sensores de umidade. Feito por professores e bolsistas para agricultores familiares, em JavaScript.';
-        Object.assign(d, { titulo: 'Calculadora de Lâmina de Irrigação (exemplo)', versao: '1.0', dataCriacao: '2026-08-10', linguagens: 'JAVA SCRIPT; HTML; CSS', funcao: 'Calcula a lâmina de irrigação a partir da umidade do solo e mostra a recomendação do dia ao agricultor.', campoAplicacao: 'AG-01', tipoPrograma: 'AP-01', funcionalidades: 'Leitura de sensores; cálculo da lâmina; histórico; exportação em CSV.', arquitetura: 'Módulo de leitura, módulo de cálculo e interface.', guarda: 'Cofre do laboratório e cópia em disco externo (exemplo)', bibliotecas: [l({ nome: 'Biblioteca de gráficos (exemplo)', versao: '4', licenca: 'MIT', uso: 'Gráficos do histórico' })] }); }
+        Object.assign(d, { titulo: 'Calculadora de Lâmina de Irrigação (exemplo)', versao: '1.0', dataCriacao: '2026-08-10', linguagens: 'JAVA SCRIPT; HTML; CSS', funcao: 'Calcula a lâmina de irrigação a partir da umidade do solo e mostra a recomendação do dia ao agricultor.', campoAplicacao: 'AG-01', tipoPrograma: 'AP-01', funcionalidades: 'Leitura de sensores; cálculo da lâmina; histórico; exportação em CSV.', arquitetura: 'Módulo de leitura, módulo de cálculo e interface.', problema: 'O pequeno produtor irriga sem medir e gasta água e energia a mais.', requisitos: 'Navegador atual; funciona sem internet.', originalidade: 'O código do cálculo e da interface é da equipe; só os gráficos vêm de biblioteca.', estrategia: 'O cálculo usa método conhecido, sem indício de patente. O nome pode virar marca.', guarda: 'Cofre do laboratório e cópia em disco externo (exemplo)', bibliotecas: [l({ nome: 'Biblioteca de gráficos (exemplo)', versao: '4', licenca: 'MIT', uso: 'Gráficos do histórico' })] }); }
     if (tipo === 'topografia') { r.ideia = 'Exemplo fictício: layout de um chip que amplifica e digitaliza o sinal de um sensor de umidade do solo, com o amplificador simétrico e cercado por um anel de guarda.';
-        Object.assign(d, { titulo: 'Topografia de interface para sensor de umidade (exemplo)', funcao: 'Amplificar e digitalizar o sinal de um sensor de umidade do solo.', descricao: 'A topografia reúne amplificador, conversor analógico-digital e referência de tensão. O amplificador fica no centro, com transistores em arranjo de centroide comum, e um anel de guarda o separa da parte digital.', aplicacoes: 'Sensores agrícolas de baixo consumo.', originalidade: 'Disposição do par diferencial e do anel de guarda compartilhado com a referência de tensão.', tecnologia: 'CMOS 180 nm (exemplo)', blocos: [l({ bloco: 'Amplificador', funcao: 'Amplifica o sinal do sensor', proprio: 'Próprio' }), l({ bloco: 'Conversor A/D', funcao: 'Digitaliza o sinal', proprio: 'Próprio' })], camadas: [l({ num: '1', nome: 'Difusão', finalidade: 'Regiões ativas' }), l({ num: '10', nome: 'Metal 1', finalidade: 'Interconexões locais' })] }); }
+        Object.assign(d, { titulo: 'Topografia de interface para sensor de umidade (exemplo)', funcao: 'Amplificar e digitalizar o sinal de um sensor de umidade do solo.', descricao: 'A topografia reúne amplificador, conversor analógico-digital e referência de tensão. O amplificador fica no centro, com transistores em arranjo de centroide comum, e um anel de guarda o separa da parte digital.', aplicacoes: 'Sensores agrícolas de baixo consumo.', originalidade: 'Disposição do par diferencial e do anel de guarda compartilhado com a referência de tensão.', tecnologia: 'CMOS 180 nm (exemplo)', dimensoes: '14 µm × 6 µm (célula de exemplo)', blocos: [l({ bloco: 'Amplificador', funcao: 'Amplifica o sinal do sensor', proprio: 'Próprio' }), l({ bloco: 'Conversor A/D', funcao: 'Digitaliza o sinal', proprio: 'Próprio' })], camadas: [l({ num: '1', nome: 'Difusão', finalidade: 'Regiões ativas' }), l({ num: '10', nome: 'Metal 1', finalidade: 'Interconexões locais' })] }); }
     p.modo = tipo; p.registro[tipo] = r;
+    return p;
+}
+
+// arquivos e pessoas dos exemplos: tudo fictício, gerado aqui
+const CODIGO_EXEMPLO = `// Exemplo fictício: lâmina de irrigação, em milímetros
+// umidades em % de volume; profundidade das raízes em cm
+function laminaIrrigacao(capacidadeCampo, umidadeAtual, profundidade, eficiencia) {
+  const deficit = Math.max(0, capacidadeCampo - umidadeAtual) / 100;
+  return (deficit * profundidade * 10) / eficiencia;
+}
+console.log(laminaIrrigacao(30, 22, 40, 0.8).toFixed(1) + ' mm'); // 40.0 mm
+`;
+/** GDSII mínimo e válido: uma célula com retângulos nas camadas 1 (difusão) e 10 (metal 1). */
+function gdsExemplo() {
+    const b = [], i16 = n => [(n >> 8) & 255, n & 255], i32 = n => [(n >> 24) & 255, (n >> 16) & 255, (n >> 8) & 255, n & 255];
+    const rec = (tipo, dt, dados = []) => b.push(...i16(dados.length + 4), tipo, dt, ...dados);
+    const nome = s => { const x = [...s].map(c => c.charCodeAt(0)); return x.length % 2 ? [...x, 0] : x; };
+    const data = [2026, 9, 1, 0, 0, 0, 2026, 9, 1, 0, 0, 0].flatMap(i16);
+    rec(0x00, 2, i16(600)); rec(0x01, 2, data); rec(0x02, 6, nome('EXEMPLO'));
+    rec(0x03, 5, [0x3E, 0x41, 0x89, 0x37, 0x4B, 0xC6, 0xA7, 0xF0, 0x39, 0x44, 0xB8, 0x2F, 0xA0, 0x9B, 0x5A, 0x54]);   // 0,001 µm por unidade; 1 nm
+    rec(0x05, 2, data); rec(0x06, 6, nome('SENSOR_EXEMPLO'));
+    for (const [camada, x1, y1, x2, y2] of [[1, 0, 0, 4000, 2000], [1, 6000, 0, 10000, 2000], [10, 500, 500, 9500, 1500], [10, -2000, -2000, 12000, -1000], [10, -2000, 3000, 12000, 4000]]) {
+        rec(0x08, 0); rec(0x0D, 2, i16(camada)); rec(0x0E, 2, i16(0));
+        rec(0x10, 3, [x1, y1, x2, y1, x2, y2, x1, y2, x1, y1].flatMap(i32)); rec(0x11, 0);
+    }
+    rec(0x07, 0); rec(0x04, 0);
+    return new Uint8Array(b);
+}
+const ARQ_EXEMPLO = {
+    software: { nome: 'lamina-irrigacao-exemplo.js', bytes: () => new TextEncoder().encode(CODIGO_EXEMPLO) },
+    topografia: { nome: 'sensor-exemplo.gds', bytes: gdsExemplo }
+};
+async function logoExemplo() {
+    const c = document.createElement('canvas'); c.width = c.height = 1000;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1000, 1000);
+    g.fillStyle = '#1f7a8c'; g.beginPath(); g.moveTo(500, 130); g.bezierCurveTo(600, 300, 690, 390, 690, 500); g.arc(500, 500, 190, 0, Math.PI); g.bezierCurveTo(310, 390, 400, 300, 500, 130); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 26; g.lineCap = 'round';
+    for (const y of [480, 560]) { g.beginPath(); g.moveTo(390, y); g.bezierCurveTo(445, y - 50, 555, y + 50, 610, y); g.stroke(); }
+    g.fillStyle = '#17404a'; g.font = '700 150px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('Regavelo', 500, 870);
+    return new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+const PESSOAS_EXEMPLO = ['Docente Fictícia (exemplo)', 'Bolsista Fictício (exemplo)'];
+/** Pessoas fictícias só existem enquanto o registro aberto é um exemplo; nunca se misturam com uma equipe já cadastrada. */
+function ajustarPessoasExemplo(p) {
+    const u = p.universidade, tem = u.inventores.some(i => PESSOAS_EXEMPLO.includes(i.nome));
+    u.inventores = u.inventores.filter(i => !PESSOAS_EXEMPLO.includes(i.nome));
+    if (tem) p.contexto.inventores = String(p.contexto.inventores || '').split('\n').filter(n => !PESSOAS_EXEMPLO.includes(n.trim())).join('\n');
+    if (!ehRegistro(p) || !TIPOS_PI[p.modo].papel || !regAtual(p).exemplo || u.inventores.some(i => i.nome)) return;
+    u.inventores = PESSOAS_EXEMPLO.map((nome, k) => Object.assign(inventorVazio(), { nome, cpf: '000.000.000-00', celular: '(00) 00000-0000', email: `exemplo${k + 1}@example.com`, endereco: 'Rua Fictícia, ' + (k + 1) + '00', cep: '00000-000', cidade: 'Pelotas', uf: 'RS', qualificacao: k ? 'Aluno Graduação' : 'Professor de Ensino Superior', notificante: !k, percentual: k ? '40' : '60' }));
+}
+/** Exemplo completo: textos, pessoas e o arquivo de cada registro. */
+async function carregarExemploRegistro(p, tipo) {
+    exemploRegistro(p, tipo);
+    const r = p.registro[tipo], d = r.dados, arq = ARQ_EXEMPLO[tipo];
+    r.exemplo = true;
+    if (tipo === 'marca') {
+        const im = await imagemParaMarca(await logoExemplo());
+        d.imagem = await Imagens.guardar(im.blob); d.imagemInfo = `JPG de ${im.lado} × ${im.lado} px, 300 dpi, ${tamanhoLegivel(im.blob.size)}.`;
+    } else {
+        const by = arq.bytes();
+        Object.assign(d, { arquivo: arq.nome, tamanho: by.length, hash: await sha512(by.buffer) });
+        if (tipo === 'software') d.hashEm = hojeISO();
+        else { const x = lerLayout(by.buffer); Object.assign(d, { formatoArq: x.formato, celulas: x.celulas.join(', ') }); }
+    }
+    ajustarPessoasExemplo(p);
     return p;
 }
 
@@ -600,7 +667,7 @@ function escolherPasta() {
     return new Promise(ok => { const el = document.createElement('input'); el.type = 'file'; el.webkitdirectory = true; el.multiple = true; el.onchange = () => ok([...el.files]); el.click(); });
 }
 const ACOES_REG = {
-    'modo'(el) { App.p.modo = el.dataset.v; App.placar = null; mudou(); },
+    'modo'(el) { App.p.modo = el.dataset.v; ajustarPessoasExemplo(App.p); App.placar = null; mudou(); },
     'reg-linha'(el) {
         const c = todosCamposReg(App.p.modo).find(x => x.k === el.dataset.k), l = { id: uid() };
         for (const [k, , , op] of c.cols) l[k] = op ? op[0] : '';

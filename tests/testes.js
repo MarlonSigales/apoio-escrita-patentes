@@ -290,6 +290,17 @@ function ok(cond, nome) { RES.push([!!cond, nome]); }
       ex.busca.conferencia = { veredito: 'parecido', reivindicacoes: [] }; const pr = promptIdeia(ex);
       ok(/ensaiado em bancada/.test(pr) && !/fulano@/.test(pr), 'patente: o prompt leva trechos das fontes, sem contatos'); ok(/conferencia_da_busca/.test(pr) && /Exame simulado/.test(pr), 'patente: leva a conferência da busca e pede o exame');
       aplicarRespostaIdeia(ex, JSON.stringify({ formato: FORMATO_IDEIA, pedido: { titulo: ex.titulo }, exame: [{ ponto: 'Falta suporte', base_legal: 'art. 25' }] })); ok(ex.ideia.rodadas[0].exame[0].base === 'art. 25' && /Falta suporte/.test(promptIdeia(ex)), 'patente: objeções voltam na rodada seguinte'); }
+    // exemplos completos: nada obrigatório faltando, e as pessoas fictícias não vão para a patente nem trocam a equipe real
+    { const q = normalizarPedido(pedidoVazio());
+      for (const tipo of ['marca', 'software', 'topografia']) {
+          await carregarExemploRegistro(q, tipo); const v = verificarRegistro(q).filter(x => x.nivel === 'erro').map(x => x.msg);
+          ok(!v.length, tipo + ': exemplo completo sem erros ' + v.join(' '));
+          const z = await JSZip.loadAsync(await zipRegistro(q)), arq = { marca: 'marca.jpg', software: 'lamina-irrigacao-exemplo.js', topografia: 'sensor-exemplo.gds' }[tipo];
+          ok(z.file(arq) && (tipo === 'marca' || await sha512(await z.file(arq).async('arraybuffer')) === regAtual(q).dados.hash), tipo + ': o ZIP do exemplo leva o arquivo, com o mesmo hash'); }
+      ok(regAtual(q).dados.camadas.map(c => c.num).join() === lerLayout(gdsExemplo().buffer).camadas.join(), 'topografia: camadas do exemplo iguais às do GDS');
+      q.modo = 'patente'; ajustarPessoasExemplo(q); ok(!q.universidade.inventores.length, 'pessoas fictícias saem ao voltar para a patente');
+      q.modo = 'software'; ajustarPessoasExemplo(q); ok(q.universidade.inventores.length === 2, 'e voltam ao reabrir o exemplo');
+      q.universidade.inventores = [Object.assign(inventorVazio(), { nome: 'Equipe Real' })]; await carregarExemploRegistro(q, 'topografia'); ok(q.universidade.inventores.map(i => i.nome).join() === 'Equipe Real', 'equipe já cadastrada não é trocada pelo exemplo'); }
     for (const d of DOCUMENTOS) {
         const b = await gerarDocumento(p, d.id);
         const z = await JSZip.loadAsync(b);
