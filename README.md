@@ -7,6 +7,22 @@ universidade (processo sigiloso no SEI e escritório de propriedade intelectual)
 **Usar:** https://marlonsigales.github.io/apoio-escrita-patentes/. Também dá para abrir `index.html` por um servidor
 local, com `python3 -m http.server`.
 
+
+## Patente, marca, programa de computador e topografia
+
+No início, escolha o que proteger. A patente segue as etapas de sempre. Os outros três têm um caminho curto: contar a ideia, conferir os dados,
+cadastrar quem criou (menos em marca) e baixar os documentos.
+
+| Registro | Sistema do INPI | O que o app faz a mais |
+|---|---|---|
+| Marca | e-Marcas | classes de Nice, códigos de Viena, análise pelo art. 124, marcas parecidas e logotipo convertido para JPG de 945 px, 300 dpi e até 2 MB |
+| Programa de computador | e-Software | SHA-512 calculado no navegador, ZIP para guarda, conferência do arquivo guardado e alertas de licença e derivação |
+| Topografia de circuito integrado | e-Chip | leitura de células e camadas do GDS, prazo de 2 anos da exploração, sigilo e validade |
+
+Cada rodada com IA faz também um **exame simulado**: objeções com base legal e correção. Na patente, o prompt passou a levar trechos das fontes do
+caderno e a conferência da busca. A Declaração de Veracidade é baixada no INPI e não é gerada aqui. Placa (PCB) e esquema de circuito não são topografia.
+Fontes das regras: Manual de Marcas, Portaria INPI/PR 08/2022, manuais do e-Software e do e-Chip, Leis 9.279/96, 9.609/98 e 11.484/2007.
+
 ## Como funciona
 
 1. **Jogo de missões.** Cada etapa tem missões que dão XP. O XP sobe o nível, de Curioso(a) até Inventor(a) completo(a), e os marcos dão medalhas.

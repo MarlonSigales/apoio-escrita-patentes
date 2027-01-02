@@ -32,12 +32,12 @@ function cartaoMissoes(id) {
 }
 
 function cabecalho(id, sub) {
-    const e = ETAPAS.find(x => x.id === id);
+    const e = etapasDe(App.p).find(x => x.id === id);
     return `<div class="page-titulo"><h1>${e.icone} ${esc(e.titulo)}${e.guia ? ` <span class="selo-guia" title="Passo do Guia Básico do INPI">Guia INPI: ${esc(e.guia)}</span>` : ''}</h1><p>${sub}</p></div>${cartaoMissoes(id)}`;
 }
 
 function alertas(onde) {
-    const v = verificar(App.p).filter(x => x.onde === onde);
+    const v = verificarAtual(App.p).filter(x => x.onde === onde);
     if (!v.length) return '';
     return `<ul class="alertas">${v.map(x => `<li class="${x.nivel}">${x.nivel === 'erro' ? '⛔' : '⚠️'} ${esc(x.msg)}</li>`).join('')}</ul>`;
 }
@@ -88,7 +88,7 @@ function cartaoIdeia(p) {
         <h3>Rodada ${ult.n} <small>${new Date(ult.data).toLocaleString('pt-BR')} · ${ult.modo === 'melhorar' ? 'melhorias aplicadas' : 'só o vazio preenchido'} · ${ult.aplicados} item(ns)</small></h3>
         ${ult.estrategia ? `<p class="nota"><b>Estratégia:</b> ${esc(ult.estrategia)}</p>` : ''}${ult.naturezaJustificativa ? `<p class="nota"><b>PI ou MU:</b> ${esc(ult.naturezaJustificativa)}</p>` : ''}
         ${ult.melhorias.length ? `<p class="nota"><b>Próximas melhorias (por prioridade):</b></p><ol class="ideia-melhorias">${ult.melhorias.map(m => `<li>${m.onde ? `<span class="chip chip-fixo">${esc(m.onde)}</span> ` : ''}${esc(m.o_que)}</li>`).join('')}</ol>` : ''}
-        ${lst('Perguntas da IA (responda no campo logo abaixo para a próxima rodada):', ult.perguntas, 'aviso')}${lst('Riscos:', ult.riscos, 'erro')}${lst('O que mudou nesta rodada:', ult.mudancas, 'ok')}
+        ${htmlExame(ult.exame)}${lst('Perguntas da IA (responda no campo logo abaixo para a próxima rodada):', ult.perguntas, 'aviso')}${lst('Riscos:', ult.riscos, 'erro')}${lst('O que mudou nesta rodada:', ult.mudancas, 'ok')}
         ${ult.segredos.length ? `<details class="nota"><summary>🔒 Know-how deixado fora do pedido de propósito (${ult.segredos.length}) — guarde em sigilo</summary><ul>${ult.segredos.map(s => `<li>${esc(s)}</li>`).join('')}</ul><p>Fica neste navegador e no JSON exportado do pedido; não entra nos 8 documentos. Não mande este JSON para fora da equipe.</p></details>` : ''}
     </div>` : '';
     return `<div class="card cartao-ia" id="ideia"><h2>🗣️ Conte a sua ideia com as suas palavras</h2>
@@ -507,6 +507,6 @@ PAGINAS.entrega = {
 
 function proximaEtapa() {
     const pl = App.placar;
-    const e = ETAPAS.find(x => x.id !== 'inicio' && pl.porEtapa[x.id] && pl.porEtapa[x.id].feitas < pl.porEtapa[x.id].total);
+    const e = etapasDe(App.p).find(x => x.id !== 'inicio' && pl.porEtapa[x.id] && pl.porEtapa[x.id].feitas < pl.porEtapa[x.id].total);
     return e ? e.id : null;
 }

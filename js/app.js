@@ -82,13 +82,19 @@ function confete() {
 function montarMenu() {
     const pl = App.placar, prox = proximaEtapa();
     let grupo = '', h = '';
-    for (const e of ETAPAS) {
+    for (const e of etapasDe(App.p)) {
         if (e.grupo !== grupo) { grupo = e.grupo; h += `<span class="sidebar-grupo">${esc(grupo)}</span>`; }
         const st = estadoEtapa(pl, e.id);
         h += `<a href="#/${e.id}" class="sidebar-link ${App.pagina === e.id ? 'ativo' : ''} ${st ? 'etapa-' + st : ''} ${prox === e.id ? 'etapa-proxima' : ''}"><span class="sidebar-num">${st === 'feito' ? '✓' : e.icone}</span>${esc(e.titulo)}</a>`;
     }
     $('#sidebar-nav').innerHTML = h;
-    $('#topbar-projeto-nome').textContent = App.p.titulo || 'Sem título';
+    $('#topbar-projeto-nome').textContent = nomeDoPedido(App.p) || 'Sem título';
+    if (document.body.dataset.modo !== App.p.modo) {
+        document.body.dataset.modo = App.p.modo;
+        $('.topbar-zip').textContent = ehRegistro(App.p) ? '⬇ Documentos' : '⬇ 8 documentos';
+        $('.topbar-zip').title = ehRegistro(App.p) ? 'Baixar os documentos e o pedido' : 'Baixar os 8 documentos e o projeto';
+        $('.sidebar-arquivo [data-acao="baixar-tudo"]').textContent = ehRegistro(App.p) ? '⬇ Baixar ZIP (documentos)' : '⬇ Baixar ZIP (8 documentos)';
+    }
 }
 
 function renderPagina(manter = false) {
@@ -97,8 +103,8 @@ function renderPagina(manter = false) {
     App.placar = App.placar || placar(App.p);
     $('#app').innerHTML = `<div class="container">${pg.render(App.p)}</div>`;
     if (pg.depois) pg.depois(App.p);
-    const i = ETAPAS.findIndex(e => e.id === App.pagina);
-    const ant = ETAPAS[i - 1], prox = ETAPAS[i + 1];
+    const ets = etapasDe(App.p), i = ets.findIndex(e => e.id === App.pagina);
+    const ant = ets[i - 1], prox = ets[i + 1];
     $('#etapa-nav').innerHTML = (ant ? `<a class="btn btn-secondary" href="#/${ant.id}"><small>◀ anterior</small>${esc(ant.titulo)}</a>` : '') + (prox ? `<a class="btn btn-primary etapa-nav-proxima" href="#/${prox.id}"><small>próxima ▶</small>${esc(prox.titulo)}</a>` : '');
     aplicarTravaNaTela();
     hidratarImagens();
@@ -115,9 +121,10 @@ function rota() {
     let id = (location.hash.match(/^#\/([\w-]+)/) || [])[1] || 'inicio';
     const ancora = { entenda: 'pi-ou-mu', divulgacao: 'divulgacoes' }[id];
     if (ancora) { id = 'ficha'; App.rolarPara = ancora; }
-    App.pagina = PAGINAS[id] ? id : 'inicio';
-    if (['inventores', 'universidade', 'entrega', 'revisao'].includes(App.pagina)) sincronizarInventores(App.p, 'ficha');
-    if (App.pagina !== 'inicio' && App.pagina !== 'ficha' && temBase(App.p)) {
+    App.pagina = PAGINAS[id] && etapasDe(App.p).some(e => e.id === id) ? id : 'inicio';
+    const patente = !ehRegistro(App.p);
+    if (patente && ['inventores', 'universidade', 'entrega', 'revisao'].includes(App.pagina)) sincronizarInventores(App.p, 'ficha');
+    if (patente && App.pagina !== 'inicio' && App.pagina !== 'ficha' && temBase(App.p)) {
         const feito = autoPreencher(App.p);
         if (feito.length) { salvar(); atualizarPlacar(); avisar('⚡ Pré-preenchido com o que você já escreveu: ' + feito.slice(0, 6).join(', ') + (feito.length > 6 ? '…' : ''), 'ok', 6000); }
     }
@@ -172,6 +179,7 @@ document.addEventListener('input', e => {
         salvar();
         const conta = $(`[data-conta="${CSS.escape(el.dataset.c)}"]`);
         if (conta) conta.textContent = palavras(el.value) + ' palavras';
+        if (/^registro\.\w+\.dados\.titulo$/.test(el.dataset.c)) $('#topbar-projeto-nome').textContent = el.value || 'Sem título';
         if (el.dataset.c === 'titulo') $('#topbar-projeto-nome').textContent = el.value || 'Sem título';
         const m = el.dataset.c.match(/^reivindicacoes\.#([^.]+)\./);
         if (m) {
@@ -336,6 +344,12 @@ const ACOES = {
         App.p = ant; App.placar = null; avisar('Importação desfeita.'); mudou();
     },
     'exemplo': async (el) => {
+        if (ehRegistro(App.p)) {
+            const r = regAtual(App.p);
+            if ((r.ideia || r.dados.titulo) && !confirm('Trocar os dados deste registro pelo exemplo fictício?')) return;
+            exemploRegistro(App.p, App.p.modo); App.placar = null; mudou();
+            return avisar('Exemplo fictício carregado.');
+        }
         if (temConteudo() && !confirm('Trocar o pedido atual pelo exemplo? (baixe o ZIP antes se quiser guardar)')) return;
         App.p = exemploPressao();
         await carregarFigurasExemplo(App.p);
@@ -345,12 +359,14 @@ const ACOES = {
     'novo': async () => {
         if (temConteudo() && !confirm('Apagar tudo e começar do zero? O pedido atual, as fontes e as figuras serão apagados deste navegador (baixe o ZIP antes se quiser guardar).')) return;
         clearTimeout(App._t); clearTimeout(App._tp);
-        Armazem.apagar(); DesfazerIdeia.limpar(); DesfazerImport.limpar();
+        const modo = App.p.modo;
+        Armazem.apagar(); DesfazerReg.limpar(); DesfazerIdeia.limpar(); DesfazerImport.limpar();
         await Imagens.limpar();
-        App.p = normalizarPedido(pedidoVazio());
+        App.p = normalizarPedido(Object.assign(pedidoVazio(), { modo }));
         Armazem.salvar(App.p);
         App.placar = null; atualizarPlacar(false);
         $('#topbar-selo').textContent = 'pedido novo';
+        if (ehRegistro(App.p)) { if (/^#?\/?(inicio)?$/.test(location.hash)) renderPagina(); else location.hash = '#/inicio'; return avisar('Tudo limpo.'); }
         if (location.hash === '#/ficha') renderPagina(); else location.hash = '#/ficha';
         avisar('Tudo limpo. Comece pela ficha "Sua invenção".', 'ok', 5000);
     },
@@ -359,10 +375,10 @@ const ACOES = {
         if (!a) return;
         try {
             const novo = /\.zip$/i.test(a.name) ? await lerZipProjeto(a) : await importarPedidoJSON(await a.text());
-            if (temConteudo() && !confirm(`Abrir "${novo.titulo || a.name}"? O pedido que está aberto agora será substituído (exporte o JSON dele antes, se quiser guardar).`)) return;
+            if (temConteudo() && !confirm(`Abrir "${nomeDoPedido(novo) || a.name}"? O pedido que está aberto agora será substituído (exporte o JSON dele antes, se quiser guardar).`)) return;
             App.p = novo; App.placar = null; Armazem.salvar(App.p); atualizarPlacar(false);
             const prox = proximaEtapa();
-            avisar(`Pedido "${App.p.titulo || 'sem título'}" aberto. Continue de onde parou.`, 'ok', 5000);
+            avisar(`Pedido "${nomeDoPedido(App.p) || 'sem título'}" aberto. Continue de onde parou.`, 'ok', 5000);
             if (prox && location.hash !== '#/' + prox) location.hash = '#/' + prox; else renderPagina();
         } catch (e) { avisar('Não consegui abrir: ' + e.message, 'erro', 7000); }
     },
@@ -479,6 +495,10 @@ const ACOES = {
     },
     'baixar-tudo': async () => {
         try {
+            if (ehRegistro(App.p)) {
+                baixarArquivo(await zipRegistro(App.p), nomePeloTitulo(App.p, 'zip'));
+                regAtual(App.p).baixou = true; return mudou();
+            }
             baixarArquivo(await zipFinal(App.p), nomePeloTitulo(App.p, 'zip').replace(/\.zip$/, ' - 8 documentos.zip'));
             if (!App.p.jogo.baixouTudo) { App.p.jogo.baixouTudo = true; confete(); }
             mudou();
@@ -567,6 +587,8 @@ const ACOES = {
     'fechar-menu'() { document.body.classList.remove('sidebar-aberta'); }
 };
 
+Object.assign(ACOES, ACOES_REG);
+
 document.addEventListener('click', e => {
     const el = e.target.closest('[data-acao]');
     if (!el || el.tagName === 'INPUT') return;
@@ -578,7 +600,7 @@ document.addEventListener('click', e => {
 function focarReiv(id) { setTimeout(() => { const t = $(`textarea[data-c="reivindicacoes.#${id}.texto"]`); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }, 60); }
 function focarUltimaReiv() { const rs = App.p.reivindicacoes; if (rs.length) focarReiv(rs[rs.length - 1].id); }
 function temBase(p) { const f = p.ficha; return !!(f.campo.trim() || f.solucao.trim() || f.problema.trim() || f.componentes.length || p.resumo.trim() || p.reivindicacoes.some(r => r.texto.trim())); }
-function temConteudo() { const p = App.p; return !!(p.titulo || p.ficha.solucao || p.reivindicacoes.length || p.resumo); }
+function temConteudo() { const p = App.p; return !!(p.titulo || p.ficha.solucao || p.reivindicacoes.length || p.resumo || temConteudoRegistro(p)); }
 
 // ------------------------------------------------------------ caderno lateral (perguntar às fontes)
 function abrirCaderno(pergunta = '') {
@@ -617,7 +639,7 @@ function iniciarTour(forcar = false) {
     const CH = 'pe_tour_visto';
     try { if (!forcar && localStorage.getItem(CH)) return; } catch (e) { /* ok */ }
     const passos = [
-        ['.comecar-opcoes', '<b>Comece por aqui.</b> Importe o prompt da busca (.md), um pedido em Word ou veja um exemplo completo.'],
+        ['.escolha-tipo', '<b>Comece por aqui.</b> Escolha o que proteger: patente, marca, programa de computador ou topografia de circuito integrado.'],
         ['#xp-topo', '<b>Seu nível e XP.</b> Cada missão cumprida dá pontos e medalhas.'],
         ['#sidebar-nav', '<b>As etapas, em ordem,</b> seguindo o Guia Básico do INPI e o caminho pela universidade.'],
         ['.topbar-caderno', '<b>Caderno de fontes.</b> Pergunte às suas fontes e insira trechos no campo, como no NotebookLM.'],
@@ -648,6 +670,7 @@ function iniciar() {
     App.placar = placar(App.p);
     atualizarPlacar(false);
     window.addEventListener('hashchange', rota);
+    window.addEventListener('pagehide', () => { Armazem.salvar(App.p); });   // não perde o que foi digitado logo antes de fechar
     rota();
     $('.sidebar-toggle').addEventListener('click', () => document.body.classList.toggle('sidebar-aberta'));
     $('#caderno-q').addEventListener('input', () => { clearTimeout(App._tc); App._tc = setTimeout(responderCaderno, 250); });

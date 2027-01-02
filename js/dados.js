@@ -66,6 +66,8 @@ function pedidoVazio() {
         deposito: { data: '', numero: '', protocolo: '', gru: '', exameSolicitado: false, desconto: '' },
         universidade: universidadePadrao(),
         jogo: { xpVisto: 0, medalhasVistas: [] },
+        modo: 'patente',         // patente | marca | software | topografia (js/registros.js)
+        registro: registrosVazios(),
         ideia: { texto: '', respostas: '', rodadas: [] }   // a ideia com as palavras do inventor e as rodadas com IA (js/ideia.js)
     };
 }
@@ -165,7 +167,7 @@ function normalizarPedido(p) {
     if (!Array.isArray(p.trava.partes)) p.trava.partes = [];
     if (!p.trava.copia || typeof p.trava.copia !== 'object') p.trava.copia = {};
     p.trava.ativo = !!p.trava.ativo;
-    return p;
+    return normalizarRegistros(p);
 }
 
 // ------------------------------------------------------------ documentos da busca sem repetição

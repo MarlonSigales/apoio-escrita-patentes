@@ -40,8 +40,18 @@ function estadoParaIA(p) {
             .map(r => ({ numero: r.num, titulo: r.titulo, categoria: r.categoria, relevancia: r.relevancia, diferenca: r.nota })),
         divulgacoes: p.contexto.divulgacoes.length ? p.contexto.divulgacoes.map(d => ({ data: d.data, meio: d.meio })) : (p.revisao.semDivulgacao ? 'nenhuma' : 'não informado'),
         universidade: univ,
+        conferencia_da_busca: p.busca.conferencia || undefined,
+        analise_da_busca: ['diferenciais', 'ameacas', 'lacunas'].some(k => p.busca.analise[k].length) ? { diferenciais: p.busca.analise.diferenciais, ameacas: p.busca.analise.ameacas, lacunas: p.busca.analise.lacunas } : undefined,
         alertas_da_revisao: verificar(p).filter(x => x.nivel !== 'ok').map(x => x.msg)
     };
+}
+
+/** Trechos das fontes ativas mais ligados à invenção (CPF, e-mail e telefone são omitidos). */
+function trechosFontesIA(p) {
+    const q = [p.titulo, p.ficha.campo, p.ficha.solucao, p.ficha.problema, String(p.ideia.texto || '').slice(0, 400)].join(' ').trim();
+    if (!q || !p.fontes.some(f => f.ativa)) return '';
+    const pessoal = /\d{3}\.\d{3}\.\d{3}-\d{2}|[\w.+-]+@[\w.-]+\w|\(\d{2}\)\s?\d{4,5}-?\d{4}/g;
+    return perguntarFontes(p, q, 10).map(t => `[fonte ${t.n}] ${t.texto.replace(pessoal, '[contato omitido]').slice(0, 700)}`).join('\n\n');
 }
 
 /** Prompt copiável: rodada N, com a ideia, o pedido atual e o modelo do JSON de retorno. */
@@ -56,6 +66,8 @@ Melhorias que você sugeriu:
 ${lst((ult.melhorias || []).map(m => typeof m === 'string' ? m : `[${m.onde || 'geral'}] ${m.o_que || ''}`))}
 Perguntas que você fez:
 ${lst(ult.perguntas)}
+Objeções do exame simulado que ficaram abertas:
+${lst((ult.exame || []).map(e => e.ponto + (e.correcao ? ' → ' + e.correcao : '')))}
 Know-how que já combinamos deixar FORA do pedido (continue deixando fora):
 ${lst(ult.segredos)}
 
@@ -76,7 +88,13 @@ ${anterior}
 \`\`\`json
 ${JSON.stringify(estadoParaIA(p), null, 1)}
 \`\`\`
-
+${trechosFontesIA(p) ? `
+## Trechos das fontes do inventor (TCC, artigos, relatórios)
+Use como base dos fatos; não copie frases inteiras.
+"""
+${trechosFontesIA(p)}
+"""
+` : ''}
 ## O que fazer
 1. **Preencha o pedido inteiro** a partir da ideia e do pedido atual: ficha, componentes numerados, reivindicações, resumo, relatório descritivo, legendas das figuras, classes IPC/CPC, termos de busca e os textos dos formulários da universidade. Mantenha o que já está bom; melhore o resto. Use os mesmos números de referência (01), (02)… em tudo.
 2. **Proteja bem sem entregar o produto inteiro.** Redija como um bom redator de patentes: descreva a invenção pela função e pelo princípio, com termos genéricos, e não pelo protótipo, marca, modelo ou material comercial. O que for preferido no protótipo entra como "em uma concretização" ou "preferencialmente", com alternativas equivalentes. A reivindicação independente leva só o mínimo que distingue a invenção do estado da técnica; o resto vai para dependentes em cascata, do mais amplo ao mais específico.
@@ -85,7 +103,8 @@ ${JSON.stringify(estadoParaIA(p), null, 1)}
 5. **PI ou MU:** recomende e justifique em "natureza_justificativa". Se for MU, use uma só reivindicação independente e descreva pela forma ou disposição (desenhos obrigatórios).
 6. **Não invente** números de patente, resultados de ensaio, medidas ou empresas. O que faltar: escreva [COMPLETAR: o que falta] no texto e faça a pergunta em "perguntas". Não coloque nomes, CPF, e-mails ou endereços de pessoas.
 7. **Corrija os "alertas_da_revisao"** do JSON acima, se fizer sentido.
-8. **Feche a rodada:** diga o que mudou, as próximas melhorias em ordem de prioridade e até 6 perguntas objetivas ao inventor. Na próxima rodada eu volto com as respostas.
+8. **Exame simulado.** Releia o pedido como um examinador rigoroso do INPI: matéria excluída (arts. 10 e 18), novidade (art. 11), atividade ou ato inventivo (arts. 13 e 14) contra cada documento da busca, suficiência (art. 24), clareza e suporte das reivindicações no relatório (art. 25) e unidade (arts. 22 e 23). Se "conferencia_da_busca" mostrar reivindicação antecipada, restrinja-a com a característica que nenhum documento mostra. Corrija no texto o que der e deixe em "exame" só o que depende do inventor.
+9. **Feche a rodada:** diga o que mudou, as próximas melhorias em ordem de prioridade e até 6 perguntas objetivas ao inventor. Na próxima rodada eu volto com as respostas.
 
 ## Resposta
 Responda **somente** com um bloco \`\`\`json, sem texto antes ou depois, neste formato (textos longos com parágrafos separados por "\\n\\n"; não numere os parágrafos do relatório nem as reivindicações, o app numera):
@@ -120,6 +139,7 @@ Responda **somente** com um bloco \`\`\`json, sem texto antes ou depois, neste f
   },
   "estrategia": "em poucas linhas, ao inventor: o núcleo protegido e por que as reivindicações estão assim",
   "segredos_mantidos": [ "know-how deixado fora do pedido de propósito" ],
+  "exame": [ { "ponto": "objeção que continua aberta", "base_legal": "art. …", "risco": "alto | médio | baixo", "correcao": "" } ],
   "mudancas": [ "o que mudou nesta rodada" ],
   "proximas_melhorias": [ { "prioridade": 1, "onde": "reivindicações | relatório | desenhos | busca | ficha | universidade", "o_que": "" } ],
   "perguntas": [ "pergunta objetiva ao inventor" ],
@@ -237,7 +257,7 @@ function aplicarRespostaIdeia(p, texto, modo = 'completar') {
     const rod = {
         n: rodadasIdeia(p).length + 1, data: new Date().toISOString(), modo, aplicados: feito.length,
         naturezaJustificativa: txt(d.natureza_justificativa), estrategia: txt(m.estrategia),
-        segredos: listaTxt(m.segredos_mantidos), mudancas: listaTxt(m.mudancas), perguntas: listaTxt(m.perguntas), riscos: listaTxt(m.riscos),
+        segredos: listaTxt(m.segredos_mantidos), mudancas: listaTxt(m.mudancas), perguntas: listaTxt(m.perguntas), riscos: listaTxt(m.riscos), exame: lerExame(m.exame),
         melhorias: (Array.isArray(m.proximas_melhorias) ? m.proximas_melhorias : listaTxt(m.proximas_melhorias))
             .map(x => (typeof x === 'object' && x ? { prioridade: Number(x.prioridade) || 9, onde: txt(x.onde), o_que: txt(x.o_que || x.texto) } : { prioridade: 9, onde: '', o_que: String(x) }))
             .filter(x => x.o_que).sort((a, b) => a.prioridade - b.prioridade)

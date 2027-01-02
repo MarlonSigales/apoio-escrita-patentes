@@ -347,7 +347,7 @@ const FORMATO_PEDIDO = 'apoio-escrita-patentes-pedido';
 
 /** Nome do arquivo = título da patente (sem caracteres proibidos em nomes de arquivo). */
 function nomePeloTitulo(p, ext) {
-    const t = String(p.titulo || 'pedido sem título').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'pedido';
+    const t = String(nomeDoPedido(p) || 'pedido sem título').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'pedido';
     return t + '.' + ext;
 }
 function blobParaDataUrl(b) { return new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ok(''); fr.readAsDataURL(b); }); }
@@ -358,7 +358,9 @@ async function exportarPedidoJSON(p) {
     const copia = JSON.parse(JSON.stringify(p));
     const figuras = {};
     for (const d of p.desenhos) { const b = d.img && await Imagens.ler(d.img); if (b) figuras[d.img] = await blobParaDataUrl(b); }
-    return JSON.stringify({ formato: FORMATO_PEDIDO, versao: PE_VERSAO, exportadoEm: new Date().toISOString(), titulo: p.titulo, pedido: copia, figuras }, null, 1);
+    const logo = p.registro.marca.dados.imagem, bl = logo && await Imagens.ler(logo);
+    if (bl) figuras[logo] = await blobParaDataUrl(bl);
+    return JSON.stringify({ formato: FORMATO_PEDIDO, versao: PE_VERSAO, exportadoEm: new Date().toISOString(), titulo: nomeDoPedido(p), pedido: copia, figuras }, null, 1);
 }
 
 /** Lê o JSON exportado (ou um pedido.json antigo, sem o envelope) e restaura as figuras no navegador. */
@@ -373,6 +375,8 @@ async function importarPedidoJSON(texto) {
     const p = normalizarPedido(bruto);
     const figs = (o && o.figuras) || {};
     for (const d of p.desenhos) if (d.img && figs[d.img]) await Imagens.guardar(await dataUrlParaBlob(figs[d.img]), d.img);
+    const logo = p.registro.marca.dados.imagem;
+    if (logo && figs[logo]) await Imagens.guardar(await dataUrlParaBlob(figs[logo]), logo);
     return p;
 }
 

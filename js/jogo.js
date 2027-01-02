@@ -30,6 +30,7 @@ const ETAPAS = [
 ];
 
 function missoes(p) {
+    if (ehRegistro(p)) return missoesRegistro(p);
     const f = p.ficha, r = p.relatorio, u = p.universidade;
     const rs = p.reivindicacoes.filter(x => x.texto.trim());
     const feitas = Object.values(p.busca.executadas).filter(e => e && e.feita);
@@ -129,9 +130,10 @@ function placar(p) {
         porEtapa[id] = { feitas: ok.length, total: lista.length, xp: ok.reduce((s, x) => s + x.xp, 0), max: lista.reduce((s, x) => s + x.xp, 0) };
         xp += porEtapa[id].xp; total += porEtapa[id].max;
     }
-    let nivel = NIVEIS[0], prox = null;
-    for (let i = 0; i < NIVEIS.length; i++) if (xp >= NIVEIS[i][0]) { nivel = NIVEIS[i]; prox = NIVEIS[i + 1] || null; }
-    return { xp, total, nivel, prox, porEtapa, missoes: m, medalhas: medalhas(p, porEtapa) };
+    const niveis = ehRegistro(p) ? NIVEIS_REG : NIVEIS;
+    let nivel = niveis[0], prox = null;
+    for (let i = 0; i < niveis.length; i++) if (xp >= niveis[i][0]) { nivel = niveis[i]; prox = niveis[i + 1] || null; }
+    return { xp, total, nivel, prox, porEtapa, missoes: m, medalhas: ehRegistro(p) ? [] : medalhas(p, porEtapa) };
 }
 
 function medalhas(p, pe) {

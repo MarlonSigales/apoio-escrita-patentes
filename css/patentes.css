@@ -226,3 +226,23 @@ input[type=date] { display: block; width: 100%; padding: 0.42rem 0.6rem; border:
 .fig-celula.travada .fig-svg, .fig-celula.travada .fig-ferr { pointer-events: none; opacity: .85; }
 .btn:disabled, .btn-icone:disabled, .chip:disabled, .ferr:disabled, .btn-link:disabled { opacity: .45; cursor: not-allowed; }
 textarea:disabled, input:disabled, select:disabled { background: #f6f6f3; color: #333; cursor: not-allowed; }
+
+/* registros: marca, programa de computador e topografia (js/registros.js) */
+.reg-logo { width: 180px; height: 180px; object-fit: contain; border: 1px solid var(--borda); margin: 0.6rem 0; }
+.reg-hash code { overflow-wrap: anywhere; font-size: 0.85rem; }
+body:not([data-modo="patente"]) .menu-docs,
+body:not([data-modo="patente"]) .topbar-caderno,
+body:not([data-modo="patente"]) .sidebar-arquivo [data-acao="importar-md"],
+body:not([data-modo="patente"]) .sidebar-arquivo [data-acao="importar-docx"] { display: none; }
+body:not([data-modo="patente"]) .topbar-zip { border-radius: 6px; }
+#app .botoes + .grade-campos, #app .botoes + .lista-docs { margin-top: 0.8rem; }
+@media (max-width: 640px) {
+  .escolha-tipo .comecar-opcoes { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .escolha-tipo .opcao { padding: 0.6rem; }
+  .reg-tab thead { display: none; }
+  .reg-tab, .reg-tab tbody, .reg-tab tr, .reg-tab td { display: block; width: 100%; }
+  .reg-tab tr { border: 1px solid var(--borda); margin-bottom: 0.6rem; padding: 0.3rem; }
+  .reg-tab td { border: 0; background: none; }
+  .reg-tab td[data-rot]::before { content: attr(data-rot); display: block; font-size: 0.8rem; color: var(--suave); }
+  .reg-tab td input, .reg-tab td select, .reg-tab td textarea { width: 100% !important; }
+}

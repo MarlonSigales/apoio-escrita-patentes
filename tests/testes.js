@@ -256,6 +256,40 @@ function ok(cond, nome) { RES.push([!!cond, nome]); }
       const r = lerRetornoJSON(txt);
       ok(r && r.resultados.length === o.documentos.length && r.resultados.every(d => ex.busca.resultados.some(x => mesmoDocumento(x.num, d.num))), 'busca exportada é relida pelo próprio app');
       const sem = o.documentos.find(d => /Situa/.test(d.diferenca)); ok(!sem, 'diferença sem a "Situação" repetida'); }
+    // registros: marca, programa de computador e topografia
+    { const q = normalizarPedido(pedidoVazio());
+      ok(q.modo === 'patente' && etapasDe(q) === ETAPAS, 'pedido novo ou antigo abre como patente');
+      const velho = normalizarPedido({ titulo: 'Antigo', ficha: {} }); ok(velho.modo === 'patente' && velho.registro.marca.dados.classes.length === 0, 'pedido salvo antes dos registros continua abrindo');
+      q.universidade.inventores = [Object.assign(inventorVazio(), { nome: 'Pessoa Sigilo', cpf: '999.999.999-99', endereco: 'Rua X' })];
+      for (const tipo of ['marca', 'software', 'topografia']) {
+          exemploRegistro(q, tipo); Object.assign(regAtual(q).dados, { titular: TITULAR[1], titularNome: 'Titular Sigilo', titularDoc: '111' });
+          const pr = promptRegistro(q);
+          ok(!/Sigilo|999\.999/.test(pr) && /Exame simulado/.test(pr) && pr.includes(FORMATO_REGISTRO), tipo + ': prompt com exame e sem dados pessoais');
+          const resp = { formato: FORMATO_REGISTRO, tipo, dados: { titulo: 'Trocado', hash: 'x', titularNome: 'Intruso', dataCriacao: '2000-01-01' }, exame: [{ ponto: 'Falta prova', risco: 'alto' }], perguntas: ['P?'] };
+          const t0 = regAtual(q).dados.titulo; aplicarRegistro(q, '```json\n' + JSON.stringify(resp) + '\n```', 'completar');
+          ok(regAtual(q).dados.titulo === t0, tipo + ': completar não troca o que já existe');
+          aplicarRegistro(q, JSON.stringify(resp), 'melhorar'); const d = regAtual(q).dados;
+          ok(d.titulo === 'Trocado' && d.titularNome === 'Titular Sigilo' && d.hash !== 'x' && d.dataCriacao !== '2000-01-01', tipo + ': melhorar troca, mas não mexe em titular, hash e datas');
+          ok(regAtual(q).rodadas[1].exame[0].risco === 'alto' && /Falta prova/.test(promptRegistro(q)), tipo + ': o exame volta na próxima rodada');
+          for (const x of DOCS_REG[tipo]) { const z = await JSZip.loadAsync(await docRegistro(q, x.id)), xml = await z.file('word/document.xml').async('string'); ok(!new DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror') && !/undefined|\[object/.test(xml), 'docx válido: ' + tipo + ' ' + x.nome); }
+          const back = await importarPedidoJSON(await exportarPedidoJSON(q)); ok(back.modo === tipo && back.registro[tipo].dados.titulo === 'Trocado', tipo + ': exportar e reabrir'); }
+      let erro = ''; try { aplicarRegistro(q, JSON.stringify({ formato: FORMATO_REGISTRO, tipo: 'marca', dados: {} })); } catch (e) { erro = e.message; } ok(/Marca/.test(erro), 'recusa resposta de outro tipo de registro');
+      const msgs = () => verificarRegistro(q, '2027-01-01').map(x => x.nivel + ':' + x.msg).join('|');
+      const tp = regAtual(q).dados; tp.objeto = OBJETOS_TOPO[1]; ok(/erro:Placa de circuito impresso/.test(msgs()), 'topografia: placa (PCB) é recusada'); tp.objeto = OBJETOS_TOPO[2]; ok(/erro:O esquema/.test(msgs()), 'topografia: esquema ou topologia é recusado');
+      tp.objeto = CHIP; tp.explorada = 'Sim'; tp.dataExploracao = '2024-12-31'; ok(/há mais de 2 anos/.test(msgs()), 'topografia: exploração há mais de 2 anos bloqueia'); tp.dataExploracao = '2025-06-01'; ok(/Deposite até 01\/06\/2027/.test(msgs()), 'topografia: calcula o prazo de 2 anos');
+      tp.sigilo = 'Sim'; tp.dataDeposito = '2027-01-10'; ok(prazosRegistro(q).join().includes('01/06/2035') && prazosRegistro(q).join().includes('10/07/2027') && prazosRegistro(q).join().includes('10/06/2027'), 'topografia: proteção, sigilo e retirada');
+      exemploRegistro(q, 'marca'); const m = regAtual(q).dados; m.classes[0].classe = '46'; m.apresentacao = 'Mista'; m.viena = '1.1;1.2;1.3;1.4;1.5;1.6'; ok(/"46" não existe/.test(msgs()) && /Falta a imagem/.test(msgs()) && /no máximo 5/.test(msgs()), 'marca: classe, imagem e códigos de Viena');
+      const c = document.createElement('canvas'); c.width = 400; c.height = 200; const im = await imagemParaMarca(await new Promise(r => c.toBlob(r))), by = new Uint8Array(await im.blob.arrayBuffer());
+      ok(im.lado === 945 && im.pequena && by[0] === 0xFF && by[13] === 1 && by[14] * 256 + by[15] === 300 && im.blob.size < 2e6, 'marca: imagem vira JPG de 945 px e 300 dpi');
+      exemploRegistro(q, 'software'); const s = regAtual(q).dados; s.derivado = 'Sim, ainda sem autorização'; s.bibliotecas.push({ id: 'b', nome: 'LibX', licenca: 'GPL-3.0' }); ok(/Falta o resumo hash/.test(msgs()) && /Consiga a autorização/.test(msgs()) && /LibX usa GPL/.test(msgs()), 'software: hash, derivação e licença GPL');
+      ok((await sha512(new TextEncoder().encode('abc'))).startsWith('ddaf35a193617abacc417349ae204131'), 'software: SHA-512 confere com o vetor padrão');
+      const rec = (t, dt, ...b) => [0, b.length + 4, t, dt, ...b], g = new Uint8Array([...rec(0, 2, 2, 88), ...rec(6, 6, 84, 79, 80, 0), ...rec(13, 2, 0, 10), ...rec(13, 2, 0, 1), ...rec(13, 2, 0, 10), ...rec(4, 0)]).buffer, lay = lerLayout(g);
+      ok(lay.formato === 'GDSII' && lay.celulas[0] === 'TOP' && lay.camadas.join() === '1,10' && lerLayout(new Uint8Array(20).buffer) === null, 'topografia: lê células e camadas do GDS e recusa outro formato'); }
+    // patente: a rodada leva fontes, conferência da busca e exame simulado
+    { const ex = exemploPressao(); ex.fontes = [{ id: 'f', nome: 'TCC', tipo: 'texto', data: '', ativa: true, texto: 'O sistema de monitoramento de pressão para circuitos pneumáticos foi ensaiado em bancada com sensores de pressão durante dois meses de testes.\n\nContato sobre o sistema de monitoramento de pressão: fulano@exemplo.com para circuitos pneumáticos.' }];
+      ex.busca.conferencia = { veredito: 'parecido', reivindicacoes: [] }; const pr = promptIdeia(ex);
+      ok(/ensaiado em bancada/.test(pr) && !/fulano@/.test(pr), 'patente: o prompt leva trechos das fontes, sem contatos'); ok(/conferencia_da_busca/.test(pr) && /Exame simulado/.test(pr), 'patente: leva a conferência da busca e pede o exame');
+      aplicarRespostaIdeia(ex, JSON.stringify({ formato: FORMATO_IDEIA, pedido: { titulo: ex.titulo }, exame: [{ ponto: 'Falta suporte', base_legal: 'art. 25' }] })); ok(ex.ideia.rodadas[0].exame[0].base === 'art. 25' && /Falta suporte/.test(promptIdeia(ex)), 'patente: objeções voltam na rodada seguinte'); }
     for (const d of DOCUMENTOS) {
         const b = await gerarDocumento(p, d.id);
         const z = await JSZip.loadAsync(b);

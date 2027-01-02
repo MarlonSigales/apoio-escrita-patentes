@@ -110,3 +110,14 @@ Atualizado em 17/12/2026 (versão 6).
    QA: relógio em 22h de Brasília mostra 27/12; em Tóquio, 28/12.
 
 28/12/2026 - Caixa "Atualizar versao" (ligada por padrão): mostra primeiro o essencial; o resto fica em "Mostrar tudo desta tela" e "Mais telas". Nenhum dado muda ao ligar ou desligar.
+
+25 [resolvido 01/01/2027] Marca, programa de computador e topografia de circuito integrado no mesmo app (js/registros.js): escolha no Início;
+   um esquema de campos gera formulário, prompt, leitura da resposta, conferência e documentos. Hash SHA-512, logotipo e GDS tratados no navegador.
+26 [resolvido 01/01/2027] Patente: o prompt da rodada leva trechos das fontes (contatos omitidos) e a conferência da busca, e pede exame simulado.
+27 [resolvido 01/01/2027] O que foi digitado logo antes de fechar a página agora é salvo.
+6 [futuro] Listas oficiais de campo de aplicação e tipo de programa com o nome de cada código (hoje: código digitado, conferido no e-Software).
+7 [futuro] Formulários do NIT próprios para marca, software e topografia, se existirem (hoje: memorando geral).
+
+=== QA (01/01/2027, versão 7)
+- tests/testes.html: 159 de 159 (41 novos). Playwright 360 e 1280 px: 3 registros sem erro e sem estouro, ZIPs baixados, hash igual ao do ZIP,
+  dados mantidos ao recarregar; etapas da patente abrem como antes.
